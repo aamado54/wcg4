@@ -49,6 +49,22 @@
             {% endfor %}
             <td class="total-cell">{% if table.puntos_total is not None %}{{ table.puntos_total|wcg_num:2 }}{% endif %}</td>
           </tr>
+          {% if table.detail_has %}
+          <tr class="metric-detail-row">
+            <td class="concept">Detalle</td>
+            {% for has in table.detail_has %}
+            <td class="metric-detail-cell">
+              <a
+                href="{% url 'pgc:clientes_nuevos_detail' %}?une_id={{ table.une_id|unlocalize }}&year={{ annual_year|unlocalize }}&month={{ forloop.counter|unlocalize }}"
+                class="metric-detail-link {% if has %}has-detail{% else %}no-detail{% endif %}"
+                title="{% if has %}Ver clientes importados{% else %}Sin filas importadas — abrir detalle{% endif %}"
+                aria-label="Detalle clientes {{ table.title }} {{ annual_year|unlocalize }}-{{ forloop.counter|stringformat:'02d' }}"
+              ><span class="metric-detail-dot" aria-hidden="true"></span></a>
+            </td>
+            {% endfor %}
+            <td class="total-cell"></td>
+          </tr>
+          {% endif %}
         </tbody>
       </table>
     </div>

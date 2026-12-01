@@ -65,6 +65,20 @@ def _sum_present(values) -> Decimal | None:
     return sum((Decimal(str(v)) for v in present), Decimal("0"))
 
 
+def _clientes_detail_keys_for_year(year: int) -> set[tuple[int, int]]:
+    """(une_id, month) con al menos una fila importada de clientes nuevos."""
+    detail_rows = NewClientImportRow.objects.filter(une__isnull=False).filter(
+        Q(year=year) | Q(header__year=year)
+    )
+    keys: set[tuple[int, int]] = set()
+    for row in detail_rows.select_related("header"):
+        row_year = row.year or (row.header.year if row.header else None)
+        row_month = row.month or (row.header.month if row.header else None)
+        if row.une_id and row_year == year and row_month:
+            keys.add((row.une_id, row_month))
+    return keys
+
+
 def _clientes_real_override_map(year: int) -> dict[tuple[int, int], Decimal]:
     """(une_id, month) → conteo import clientes (inversiones)."""
     investment_une = (
@@ -150,6 +164,11 @@ def build_meta_metric_annual_tables(
         if metric_code == MetricDefinition.CODE_CLIENTES_NUEVOS
         else {}
     )
+    clientes_detail_keys = (
+        _clientes_detail_keys_for_year(year)
+        if metric_code == MetricDefinition.CODE_CLIENTES_NUEVOS
+        else set()
+    )
 
     now = datetime.now()
     tables = []
@@ -206,19 +225,23 @@ def build_meta_metric_annual_tables(
             cumple_row.append(achieved if not period_pending else None)
             puntos_row.append(pts)
 
-        tables.append(
-            {
-                "title": une.name_es,
-                "une_code": une.code,
-                "month_labels": MONTH_ABBR_ES,
-                "meta": meta_row,
-                "real": real_row,
-                "cumple": cumple_row,
-                "puntos": puntos_row,
-                "meta_total": _sum_present(meta_row),
-                "real_total": _sum_present(real_row),
-                "puntos_total": _sum_present(puntos_row),
-            }
-        )
+        table_payload = {
+            "title": une.name_es,
+            "une_code": une.code,
+            "une_id": une.id,
+            "month_labels": MONTH_ABBR_ES,
+            "meta": meta_row,
+            "real": real_row,
+            "cumple": cumple_row,
+            "puntos": puntos_row,
+            "meta_total": _sum_present(meta_row),
+            "real_total": _sum_present(real_row),
+            "puntos_total": _sum_present(puntos_row),
+        }
+        if metric_code == MetricDefinition.CODE_CLIENTES_NUEVOS:
+            table_payload["detail_has"] = [
+                (une.id, month) in clientes_detail_keys for month in range(1, 13)
+            ]
+        tables.append(table_payload)
 
     return tables

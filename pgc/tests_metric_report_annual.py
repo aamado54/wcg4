@@ -39,6 +39,8 @@ class MetricReportAnnualTests(TestCase):
         first = tables[0]
         self.assertEqual(len(first["month_labels"]), 12)
         self.assertEqual(len(first["meta"]), 12)
+        self.assertIn("detail_has", first)
+        self.assertEqual(len(first["detail_has"]), 12)
 
     def test_clientes_page_accepts_anual_view(self):
         r = self.client.get(
@@ -47,3 +49,4 @@ class MetricReportAnnualTests(TestCase):
         )
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, "Anual por UNE")
+        self.assertContains(r, "metric-detail-link")
