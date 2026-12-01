@@ -33,6 +33,18 @@ class OpsHubNavTests(TestCase):
         titles = [g["title"] for g in groups]
         self.assertEqual(titles[0], "PGC · Cierre mensual")
         self.assertIn("Importación de datos", titles)
+        pgc_links = groups[0]["links"]
+        self.assertTrue(pgc_links[0].get("help"))
+        self.assertEqual(pgc_links[0].get("step"), 1)
+
+    def test_ops_alerts_in_context_processor(self):
+        from core.ops_hub import ops_hub_context
+
+        request = self.factory.get("/admin-hub/?year=2026&month=1")
+        request.user = self.user
+        ctx = ops_hub_context(request)
+        self.assertIsNotNone(ctx["ops_alerts"])
+        self.assertIn("open_count", ctx["ops_alerts"])
 
     def test_auto_recalc_enabled_by_default(self):
         self.assertTrue(get_auto_recalc_enabled())

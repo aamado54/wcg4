@@ -7,7 +7,10 @@ from datetime import datetime
 from typing import Any
 
 from django.db.models import Max, Q
+from django.urls import reverse
 from django.utils import timezone
+
+from pgc.ops_flag_state import flag_storage_key
 
 from core.models import MetricDefinition
 from imports.models import CrossSaleImportHeader
@@ -46,7 +49,7 @@ class OpsFlag:
         label = None
         if self.year is not None and self.month is not None:
             label = f"{self.year}-{self.month:02d}"
-        return {
+        base = {
             "code": self.code,
             "level": self.level,
             "title": self.title,
@@ -56,6 +59,54 @@ class OpsFlag:
             "month": self.month,
             "label": label,
         }
+        base["flag_key"] = flag_storage_key(self.code, self.year, self.month)
+        base["actions"] = action_links_for_flag(base)
+        return base
+
+
+def _period_qs(year: int | None, month: int | None) -> str:
+    if year is None or month is None:
+        return ""
+    return (
+        f"?year={year}&month={month}&month_from={month}&month_to={month}"
+    )
+
+
+def action_links_for_flag(item: dict[str, Any]) -> list[dict[str, str]]:
+    """Enlaces directos para atacar la alerta (sin sustituir la guía en texto)."""
+    code = item.get("code") or ""
+    year = item.get("year")
+    month = item.get("month")
+    qs = _period_qs(year, month)
+    qs_amp = qs + "&" if qs else "?"
+
+    links: list[dict[str, str]] = []
+
+    def add(label: str, url_name: str, extra: str = "") -> None:
+        links.append({"label": label, "url": reverse(url_name) + qs + extra})
+
+    if code == "legacy_objetivos_import":
+        add("Tablero mensual (cargas)", "pgc:admin_monthly", "&block=ingresos")
+        add("Ingresos año", "pgc:admin_ingresos_year", "")
+        links.append({"label": "Importación general", "url": reverse("imports:import_hub")})
+    elif code == "ingresos_presupuesto_gtq":
+        add("Captura ingresos", "pgc:admin_ingresos_year", "")
+        add("Edición manual", "pgc:admin_manual_edit", "&tab=targets")
+    elif code in ("modo2_stale_objetivos", "recalc_pending"):
+        add("Recalcular en tablero", "pgc:admin_monthly", "&block=review")
+        if qs:
+            links.append({"label": "Ver tablero público", "url": reverse("pgc:dashboard") + qs})
+    elif code == "vc_without_operational_import":
+        add("Tablero (VC)", "pgc:admin_monthly", "&block=cross_sale")
+        links.append({"label": "Importación general", "url": reverse("imports:import_hub")})
+    elif code == "reqs_from_excel_objetivos":
+        add("Matriz requerimientos", "pgc:admin_requirements_year", "")
+        add("Edición manual", "pgc:admin_manual_edit", "&tab=requirements")
+    elif code == "validate_hint":
+        links.append({"label": "Exportar verifica.csv", "url": reverse("pgc:export_verifica_csv")})
+        add("Tablero mensual", "pgc:admin_monthly", "&block=review")
+
+    return links
 
 
 def plan_for_year(year: int) -> PGCPlan | None:
@@ -177,16 +228,18 @@ def collect_ops_flags(
                     OpsFlag(
                         code="legacy_objetivos_import",
                         level="warn",
-                        title="Datos heredados desde Excel Objetivos",
+                        title="Ejecución heredada del Excel Objetivos",
                         message=(
-                            "Hay MonthlyMetricResult con nota «Importado desde … Objetivos» "
-                            f"en: {', '.join(legacy_unes)}. No cargar Objetivos en producción."
+                            "En el mes seleccionado hay resultados marcados "
+                            "«Importado desde … Objetivos» en: "
+                            f"{', '.join(legacy_unes)}. Esa carga no debe usarse en producción."
                         ),
                         fix=(
-                            "Reemplace ejecución con `import_ingresos` (Factoraje/Leasing) "
-                            "y cargas mensuales; use "
-                            "`clear_operational_fiction_from_objetivos` si aplica VC/reqs. "
-                            f"Ver {DOCS_SIN_EXCEL}."
+                            "1) Sustituya comisiones con import mensual (Factoraje/Leasing) o "
+                            "matriz de ingresos. 2) Para VC/reqs ficticios: "
+                            "`clear_operational_fiction_from_objetivos`. "
+                            "3) Recalcule el período. Guía: "
+                            f"{DOCS_SIN_EXCEL}."
                         ),
                         year=year,
                         month=month,

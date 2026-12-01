@@ -25,6 +25,11 @@ urlpatterns = [
     path("respuesta-reqs/", views.respuesta_reqs_report, name="respuesta_reqs"),
     path("export/respuesta-reqs.md", views.respuesta_reqs_export_md, name="respuesta_reqs_export_md"),
     path("admin-hub/", admin_views.admin_hub, name="admin_hub"),
+    path(
+        "admin-hub/ops-alerts/",
+        admin_views.ops_alerts_manage,
+        name="ops_alerts_manage",
+    ),
     path("admin-hub/mensual/", admin_views.admin_monthly, name="admin_monthly"),
     path(
         "admin-hub/recalcular/",

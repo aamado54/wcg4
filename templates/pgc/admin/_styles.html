@@ -45,23 +45,31 @@
     .adm-period-status.ready { background: #d1fae5; color: #065f46; }
     .adm-period-status.closed { background: #e2e8f0; color: #334155; }
 
+    .adm-ops-shell {
+        margin-bottom: 18px;
+        padding: 12px 14px;
+        background: #f8fafc;
+        border: 1px solid var(--adm-border);
+        border-radius: 12px;
+    }
+
     .adm-ops-sections,
     .adm-ops-subsections {
         display: flex;
         flex-wrap: wrap;
         gap: 8px;
         align-items: center;
-        margin-bottom: 10px;
     }
+
+    .adm-ops-sections { margin-bottom: 0; }
 
     .adm-ops-subsections {
-        margin-bottom: 18px;
-        padding-bottom: 4px;
-        border-bottom: 1px solid var(--adm-border);
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px solid var(--adm-border);
     }
 
-    .adm-ops-section,
-    .adm-ops-subsections a {
+    .adm-ops-section {
         padding: 8px 14px;
         border-radius: 8px;
         text-decoration: none;
@@ -78,15 +86,161 @@
         border-color: var(--adm-primary);
     }
 
-    .adm-ops-subsections a.active {
-        background: var(--adm-accent);
-        color: white;
-        border-color: var(--adm-accent);
+    .adm-ops-toolbar { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+
+    .adm-ops-alerts-btn {
+        padding: 8px 14px;
+        border-radius: 8px;
+        border: 1px solid var(--adm-border);
+        background: white;
+        font-size: 0.86rem;
+        font-weight: 700;
+        color: var(--adm-primary);
+        cursor: pointer;
+    }
+    .adm-ops-alerts-btn.has-open {
+        border-color: #f0c36d;
+        background: #fffbeb;
+        color: #92400e;
+    }
+    .adm-ops-badge {
+        display: inline-block;
+        min-width: 1.25rem;
+        padding: 0 6px;
+        border-radius: 999px;
+        background: #b45309;
+        color: #fff;
+        font-size: 0.78rem;
+        text-align: center;
     }
 
-    .adm-ops-subsections .adm-nav-recalc {
-        margin-left: auto;
+    .adm-ops-subsection-wrap {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        padding: 2px 4px;
+        border-radius: 8px;
+        border: 1px solid transparent;
     }
+    .adm-ops-subsection-wrap.active-wrap {
+        background: white;
+        border-color: var(--adm-border);
+    }
+    .adm-ops-subsection-link {
+        padding: 6px 10px;
+        border-radius: 6px;
+        text-decoration: none;
+        font-size: 0.84rem;
+        font-weight: 600;
+        color: var(--adm-primary);
+    }
+    .adm-ops-subsection-link.active {
+        background: var(--adm-accent);
+        color: white;
+    }
+
+    .adm-help-cloud {
+        position: relative;
+        display: inline-block;
+        margin: 0;
+    }
+    .adm-help-cloud-btn {
+        list-style: none;
+        cursor: pointer;
+        font-size: 0.95rem;
+        line-height: 1;
+        padding: 4px 6px;
+        border-radius: 6px;
+        color: #64748b;
+        user-select: none;
+    }
+    .adm-help-cloud-btn::-webkit-details-marker { display: none; }
+    .adm-help-cloud[open] .adm-help-cloud-btn { background: #e0f2fe; color: #0369a1; }
+    .adm-help-cloud-text {
+        position: absolute;
+        z-index: 40;
+        top: 100%;
+        right: 0;
+        margin: 6px 0 0;
+        width: min(280px, 85vw);
+        padding: 10px 12px;
+        font-size: 0.8rem;
+        line-height: 1.45;
+        color: #1e293b;
+        background: #fff;
+        border: 1px solid var(--adm-border);
+        border-radius: 10px;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+    }
+
+    .adm-ops-dialog {
+        border: none;
+        border-radius: 14px;
+        padding: 0;
+        max-width: 640px;
+        width: calc(100% - 2rem);
+        box-shadow: 0 20px 50px rgba(15, 23, 42, 0.2);
+    }
+    .adm-ops-dialog::backdrop { background: rgba(15, 23, 42, 0.45); }
+    .adm-ops-dialog-head {
+        display: flex;
+        gap: 12px;
+        justify-content: space-between;
+        padding: 18px 20px 12px;
+        border-bottom: 1px solid var(--adm-border);
+    }
+    .adm-ops-dialog-title { margin: 0; font-size: 1.15rem; font-weight: 700; color: var(--adm-primary); }
+    .adm-ops-dialog-lead { margin: 6px 0 0; font-size: 0.86rem; color: var(--adm-muted); line-height: 1.45; }
+    .adm-ops-dialog-close {
+        border: none; background: transparent; font-size: 1.5rem; line-height: 1; cursor: pointer; color: #64748b;
+    }
+    .adm-ops-dialog-tabs { padding: 10px 20px 0; font-size: 0.82rem; font-weight: 600; }
+    .adm-ops-tab.is-on { color: var(--adm-primary); }
+    .adm-ops-alert-list { list-style: none; margin: 0; padding: 12px 20px 16px; display: flex; flex-direction: column; gap: 12px; }
+    .adm-ops-alert {
+        padding: 12px 14px;
+        border-radius: 10px;
+        border: 1px solid var(--adm-border);
+        font-size: 0.88rem;
+    }
+    .adm-ops-alert-warn { background: #fffbeb; border-color: #f0c36d; }
+    .adm-ops-alert-info { background: #f0fdfa; border-color: #99f6e4; }
+    .adm-ops-alert-muted { background: #f8fafc; opacity: 0.92; }
+    .adm-ops-alert-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+    .adm-ops-alert-period { font-size: 0.78rem; font-weight: 700; color: var(--adm-muted); }
+    .adm-ops-alert-msg { margin: 8px 0 0; line-height: 1.45; }
+    .adm-ops-alert-fix { margin: 8px 0 0; font-size: 0.84rem; color: #334155; }
+    .adm-ops-alert-fix-label { font-weight: 700; margin-right: 4px; }
+    .adm-ops-alert-actions { margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+    .adm-ops-alert-form { margin: 10px 0 0; }
+    .adm-ops-dismissed-block { padding: 0 20px 12px; font-size: 0.86rem; }
+    .adm-ops-dialog-foot { padding: 0 20px 16px; font-size: 0.78rem; }
+    .adm-ops-empty { padding: 20px; color: var(--adm-muted); text-align: center; }
+    .adm-btn-sm { padding: 5px 10px; font-size: 0.8rem; }
+
+    .adm-ops-subsections .adm-nav-recalc { margin-left: auto; }
+
+    .adm-hub-link-row { margin-bottom: 12px; list-style: none; }
+    .adm-hub-link-main { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .adm-hub-step {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.35rem;
+        height: 1.35rem;
+        border-radius: 999px;
+        background: var(--adm-primary);
+        color: #fff;
+        font-size: 0.72rem;
+        font-weight: 700;
+    }
+    .adm-hub-link-summary {
+        margin: 4px 0 0 1.6rem;
+        font-size: 0.82rem;
+        color: var(--adm-muted);
+        line-height: 1.4;
+    }
+    .adm-hub-links { list-style: none; margin: 0; padding: 0; }
 
     .adm-page-head { margin-bottom: 4px; }
 

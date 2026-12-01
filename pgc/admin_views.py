@@ -307,6 +307,27 @@ def admin_hub(request):
 
 @login_required
 @user_passes_test(can_access_ops)
+def ops_alerts_manage(request):
+    """Archiva o restaura alertas operativas (por usuario)."""
+    from pgc.ops_flag_state import dismiss_flag, restore_flag
+
+    next_url = (request.POST.get("next") or reverse("pgc:admin_hub")).strip()
+    if not next_url.startswith("/"):
+        next_url = reverse("pgc:admin_hub")
+    if request.method == "POST":
+        action = (request.POST.get("action") or "").strip()
+        flag_key = (request.POST.get("flag_key") or "").strip()
+        if flag_key and action == "dismiss":
+            dismiss_flag(request.user, flag_key)
+            messages.success(request, "Pendiente marcado como atendido (archivado).")
+        elif flag_key and action == "restore":
+            restore_flag(request.user, flag_key)
+            messages.info(request, "Pendiente devuelto a la lista de abiertos.")
+    return redirect(next_url)
+
+
+@login_required
+@user_passes_test(can_access_ops)
 def admin_monthly(request):
     period = parse_admin_period(request)
     year, month = period.year, period.month

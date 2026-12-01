@@ -8,6 +8,7 @@ from typing import Any
 from django.urls import NoReverseMatch, reverse
 
 from core.access import can_access_ops, can_access_risk_gerencia
+from core.ops_catalog import routine_help, routine_summary
 
 
 @dataclass(frozen=True)
@@ -41,46 +42,46 @@ def _pgc_url(request, url_name: str) -> str:
 
 
 PGC_WORKFLOW: tuple[OpsLink, ...] = (
-    OpsLink("monthly", "1. Tablero mensual", "pgc:admin_monthly", path_prefixes=("/admin-hub/mensual",)),
+    OpsLink("monthly", "Tablero mensual", "pgc:admin_monthly", path_prefixes=("/admin-hub/mensual",)),
     OpsLink(
         "ingresos_year",
-        "2. Ingresos (año completo)",
+        "Ingresos (año)",
         "pgc:admin_ingresos_year",
         path_prefixes=("/admin-hub/mensual/ingresos",),
     ),
     OpsLink(
         "requirements_year",
-        "3. Requerimientos (año completo)",
+        "Requerimientos",
         "pgc:admin_requirements_year",
         path_prefixes=("/admin-hub/mensual/requerimientos",),
     ),
     OpsLink(
         "manual",
-        "4. Edición manual",
+        "Edición manual",
         "pgc:admin_manual_edit",
         path_prefixes=("/admin-hub/mensual/edicion",),
     ),
     OpsLink(
         "clients_browse",
-        "5. Clientes nuevos (registros)",
+        "Clientes · registros",
         "pgc:admin_new_clients_browse",
         path_prefixes=("/admin-hub/mensual/clientes-nuevos",),
     ),
     OpsLink(
         "clients_une",
-        "6. Clientes nuevos (UNE)",
+        "Clientes · UNE",
         "pgc:admin_new_clients_une",
         path_prefixes=("/admin-hub/mensual/clientes-nuevos/une",),
     ),
     OpsLink(
         "log",
-        "7. Bitácora del período",
+        "Bitácora",
         "pgc:admin_monthly_log",
         path_prefixes=("/admin-hub/mensual/bitacora",),
     ),
     OpsLink(
         "tv_charts",
-        "8. Gráficas para TV",
+        "Gráficas TV",
         "pgc:admin_tv_charts",
         path_prefixes=("/admin-hub/tv-charts",),
     ),
@@ -221,8 +222,8 @@ def build_ops_hub(request) -> dict[str, Any] | None:
 
     sections = [
         {"id": "home", "label": "Inicio", "url": reverse("pgc:admin_hub")},
-        {"id": "pgc", "label": "PGC · Cierre mensual", "url": _pgc_url(request, "pgc:admin_monthly")},
-        {"id": "import", "label": "Importación de datos", "url": reverse("imports:import_hub")},
+        {"id": "pgc", "label": "PGC mensual", "url": _pgc_url(request, "pgc:admin_monthly")},
+        {"id": "import", "label": "Importación", "url": reverse("imports:import_hub")},
     ]
     if can_access_risk_gerencia(user):
         sections.append(
@@ -252,6 +253,8 @@ def build_ops_hub(request) -> dict[str, Any] | None:
                     "label": link.label,
                     "url": _pgc_url(request, link.url_name),
                     "active": _link_active(path, link),
+                    "help": routine_help(link.id),
+                    "summary": routine_summary(link.id),
                 }
             )
     elif active_section == "import":
@@ -262,6 +265,8 @@ def build_ops_hub(request) -> dict[str, Any] | None:
                     "label": link.label,
                     "url": link.resolve_url(),
                     "active": _link_active(path, link),
+                    "help": routine_help(link.id),
+                    "summary": routine_summary(link.id),
                 }
             )
     elif active_section == "gerencia":
@@ -272,6 +277,8 @@ def build_ops_hub(request) -> dict[str, Any] | None:
                     "label": link.label,
                     "url": link.resolve_url(),
                     "active": _link_active(path, link),
+                    "help": routine_help(link.id),
+                    "summary": routine_summary(link.id),
                 }
             )
     elif active_section == "system":
@@ -284,6 +291,8 @@ def build_ops_hub(request) -> dict[str, Any] | None:
                     "url": url,
                     "active": _link_active(path, link),
                     "external": link.id == "django_admin",
+                    "help": routine_help(link.id),
+                    "summary": routine_summary(link.id),
                 }
             )
 
@@ -297,10 +306,17 @@ def build_ops_hub(request) -> dict[str, Any] | None:
 
 def ops_hub_context(request):
     hub = build_ops_hub(request)
-    return {
+    out: dict[str, Any] = {
         "ops_hub": hub,
         "in_ops_hub": hub is not None,
+        "ops_alerts": None,
     }
+    if hub is not None:
+        from pgc.admin_utils import build_ops_alerts_context, parse_admin_period
+
+        period = parse_admin_period(request)
+        out["ops_alerts"] = build_ops_alerts_context(request, period)
+    return out
 
 
 def hub_landing_groups(request) -> list[dict[str, Any]]:
@@ -311,15 +327,26 @@ def hub_landing_groups(request) -> list[dict[str, Any]]:
             "title": "PGC · Cierre mensual",
             "lead": "Flujo recomendado: tablero → cargas → ingresos → ajustes → clientes → cierre.",
             "links": [
-                {"label": link.label, "url": _pgc_url(request, link.url_name)}
-                for link in PGC_WORKFLOW
+                {
+                    "label": link.label,
+                    "url": _pgc_url(request, link.url_name),
+                    "help": routine_help(link.id),
+                    "summary": routine_summary(link.id),
+                    "step": n,
+                }
+                for n, link in enumerate(PGC_WORKFLOW, start=1)
             ],
         },
         {
             "title": "Importación de datos",
             "lead": "Carga única para CRM, PGO, Balón, PGC y archivos operativos.",
             "links": [
-                {"label": link.label, "url": link.resolve_url()}
+                {
+                    "label": link.label,
+                    "url": link.resolve_url(),
+                    "help": routine_help(link.id),
+                    "summary": routine_summary(link.id),
+                }
                 for link in _visible_links(user, IMPORT_LINKS)
             ],
         },
@@ -330,7 +357,12 @@ def hub_landing_groups(request) -> list[dict[str, Any]]:
                 "title": "Centro gerencial",
                 "lead": "Parámetros de interpretación para vistas de gerencia.",
                 "links": [
-                    {"label": link.label, "url": link.resolve_url()}
+                    {
+                        "label": link.label,
+                        "url": link.resolve_url(),
+                        "help": routine_help(link.id),
+                        "summary": routine_summary(link.id),
+                    }
                     for link in _visible_links(user, GERENCIA_LINKS)
                 ],
             }
@@ -344,6 +376,8 @@ def hub_landing_groups(request) -> list[dict[str, Any]]:
                     "label": link.label,
                     "url": "/admin/" if link.id == "django_admin" else link.resolve_url(),
                     "external": link.id == "django_admin",
+                    "help": routine_help(link.id),
+                    "summary": routine_summary(link.id),
                 }
                 for link in _visible_links(user, SYSTEM_LINKS)
             ],

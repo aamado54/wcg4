@@ -161,9 +161,32 @@ def apply_period_range(
     return qs.filter(period_filter(period, year_field=year_field, month_field=month_field))
 
 
-def admin_period_context(period: AdminPeriod) -> dict:
+def build_ops_alerts_context(request, period: AdminPeriod) -> dict:
+    from django.urls import reverse
+
     from pgc.admin_recalc import get_global_recalc_status
     from pgc.ops_flags import collect_ops_flags_for_period, DOCS_CIERRE_MENSUAL
+    from pgc.ops_flag_state import enrich_flags_with_state
+
+    user = getattr(request, "user", None)
+    recalc_status = get_global_recalc_status()
+    raw = collect_ops_flags_for_period(period, recalc_status=recalc_status)
+    enriched = enrich_flags_with_state(user, raw)
+    open_flags = [f for f in enriched if not f.get("dismissed")]
+    dismissed_flags = [f for f in enriched if f.get("dismissed")]
+    return {
+        "open": open_flags,
+        "dismissed": dismissed_flags,
+        "open_count": len(open_flags),
+        "total_count": len(enriched),
+        "docs_path": DOCS_CIERRE_MENSUAL,
+        "manage_url": reverse("pgc:ops_alerts_manage"),
+        "period_label": period.label,
+    }
+
+
+def admin_period_context(period: AdminPeriod) -> dict:
+    from pgc.admin_recalc import get_global_recalc_status
 
     recalc_status = get_global_recalc_status()
     return {
@@ -180,8 +203,7 @@ def admin_period_context(period: AdminPeriod) -> dict:
         "year_choices": list(range(2024, 2031)),
         "recalc_status": recalc_status,
         "auto_recalc": recalc_status.get("auto_recalc", False),
-        "ops_flags": collect_ops_flags_for_period(period, recalc_status=recalc_status),
-        "ops_flags_docs_path": DOCS_CIERRE_MENSUAL,
+        "ops_flags_docs_path": "docs/pgc-cierre-mensual-operacion.md",
     }
 
 

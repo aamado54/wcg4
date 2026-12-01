@@ -1,0 +1,77 @@
+{% if ops_alerts %}
+<dialog class="adm-ops-dialog" id="opsAlertsDialog" aria-labelledby="opsAlertsTitle">
+    <div class="adm-ops-dialog-head">
+        <div>
+            <h2 class="adm-ops-dialog-title" id="opsAlertsTitle">Pendientes del cierre</h2>
+            <p class="adm-ops-dialog-lead">
+                Período {{ ops_alerts.period_label }}.
+                Estas alertas <strong>no bloquean</strong> el tablero: sirven para recordar qué corregir.
+                «Marcar atendido» solo las oculta para usted; la condición en base de datos sigue hasta que la resuelva.
+            </p>
+        </div>
+        <button type="button" class="adm-ops-dialog-close" onclick="document.getElementById('opsAlertsDialog').close()" aria-label="Cerrar">×</button>
+    </div>
+
+    <div class="adm-ops-dialog-tabs">
+        <span class="adm-ops-tab is-on">Abiertos ({{ ops_alerts.open_count }})</span>
+        <span class="adm-ops-tab muted">Archivados ({{ ops_alerts.dismissed|length }})</span>
+    </div>
+
+    {% if ops_alerts.open %}
+    <ul class="adm-ops-alert-list">
+        {% for f in ops_alerts.open %}
+        <li class="adm-ops-alert adm-ops-alert-{{ f.level }}">
+            <div class="adm-ops-alert-head">
+                <strong>{{ f.title }}</strong>
+                {% if f.label %}<span class="adm-ops-alert-period">{{ f.label }}</span>{% endif %}
+            </div>
+            <p class="adm-ops-alert-msg">{{ f.message }}</p>
+            <p class="adm-ops-alert-fix"><span class="adm-ops-alert-fix-label">Qué hacer</span> {{ f.fix }}</p>
+            {% if f.actions %}
+            <p class="adm-ops-alert-actions">
+                {% for a in f.actions %}
+                <a href="{{ a.url }}" class="adm-btn adm-btn-secondary adm-btn-sm">{{ a.label }}</a>
+                {% endfor %}
+            </p>
+            {% endif %}
+            <form method="post" action="{{ ops_alerts.manage_url }}" class="adm-ops-alert-form">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="dismiss">
+                <input type="hidden" name="flag_key" value="{{ f.flag_key }}">
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button type="submit" class="adm-btn adm-btn-ghost adm-btn-sm">Marcar atendido</button>
+            </form>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="adm-ops-empty">No hay pendientes abiertos para este período.</p>
+    {% endif %}
+
+    {% if ops_alerts.dismissed %}
+    <details class="adm-ops-dismissed-block">
+        <summary>Ver archivados ({{ ops_alerts.dismissed|length }})</summary>
+        <ul class="adm-ops-alert-list adm-ops-alert-list-muted">
+            {% for f in ops_alerts.dismissed %}
+            <li class="adm-ops-alert adm-ops-alert-muted">
+                <strong>{{ f.title }}</strong>
+                {% if f.label %}<span class="adm-ops-alert-period">{{ f.label }}</span>{% endif %}
+                <p class="adm-ops-alert-msg">{{ f.message }}</p>
+                <form method="post" action="{{ ops_alerts.manage_url }}" class="adm-ops-alert-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="restore">
+                    <input type="hidden" name="flag_key" value="{{ f.flag_key }}">
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <button type="submit" class="adm-btn adm-btn-ghost adm-btn-sm">Volver a abiertos</button>
+                </form>
+            </li>
+            {% endfor %}
+        </ul>
+    </details>
+    {% endif %}
+
+    <p class="adm-ops-dialog-foot muted">
+        Guía completa: <code>{{ ops_alerts.docs_path }}</code>
+    </p>
+</dialog>
+{% endif %}

@@ -1,0 +1,7 @@
+{# Ayuda ☁ por rutina. Requiere variable `help` (texto). Opcional: help_id para unicidad. #}
+{% if help %}
+<details class="adm-help-cloud">
+    <summary class="adm-help-cloud-btn" aria-label="Qué hace esta rutina">☁</summary>
+    <p class="adm-help-cloud-text">{{ help }}</p>
+</details>
+{% endif %}
