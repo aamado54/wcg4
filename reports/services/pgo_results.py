@@ -455,9 +455,12 @@ def build_pgo_results(cfg: ReportConfig | None = None) -> dict:
         if t.fecha_apertura and t.fecha_cierre:
             try:
                 delta = t.fecha_cierre - t.fecha_apertura
-                horas_val = round(delta.total_seconds() / 3600, so=2)
-                horas = horas_val
-                sla_ok = "Sí" if horas_val <= float(t.sla_horas or 0) else "No"
+                from decimal import Decimal
+
+                horas_val = Decimal(str(delta.total_seconds())) / Decimal("3600")
+                sla_h = Decimal(str(t.sla_horas or 0))
+                horas = format(horas_val, "f").rstrip("0").rstrip(".")
+                sla_ok = "Sí" if horas_val <= sla_h else "No"
             except Exception:
                 pass
         ticket_rows.append(

@@ -1,8 +1,8 @@
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal
 
 from django.core.management.base import BaseCommand, CommandError
 
-from core.money_precision import quantize_store
+from core.money_precision import money_equal
 from django.db import transaction
 
 from core.models import MetricDefinition, UNE
@@ -234,9 +234,9 @@ class Command(BaseCommand):
 
         if measured is not None and target_value is not None:
             if metric.code == MetricDefinition.CODE_INGRESOS:
-                m = quantize_store(Decimal(str(measured))) or Decimal("0")
-                t = quantize_store(Decimal(str(target_value))) or Decimal("0")
-                achieved = m >= t
+                m = Decimal(str(measured))
+                t = Decimal(str(target_value))
+                achieved = money_equal(m, t) or m > t
             else:
                 achieved = Decimal(str(measured)) >= Decimal(str(target_value))
             if achieved:

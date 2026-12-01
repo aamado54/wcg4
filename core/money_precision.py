@@ -1,4 +1,11 @@
-"""Constantes y utilidades de precisión para montos PGC / imports (almacenamiento vs display)."""
+"""
+Constantes y utilidades de precisión para montos PGC / imports.
+
+**Política WCG (2026-12):**
+- Cálculos y agregados internos: ``Decimal`` sin ``quantize`` intermedio salvo comparación en tests.
+- ``quantize_store`` solo al asignar un valor a un ``DecimalField`` (límite del modelo, p. ej. 6 dec).
+- Truncamiento 0–3 dec para reportes: ``core.presentation_precision`` o ``core.number_format`` / ``wcg_format``.
+"""
 
 from __future__ import annotations
 

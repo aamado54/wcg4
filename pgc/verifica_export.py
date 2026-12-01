@@ -9,6 +9,7 @@ from datetime import datetime
 from decimal import Decimal
 
 from core.money_precision import MONEY_STORE_PLACES, quantize_store
+from core.presentation_precision import format_whole_number
 from pathlib import Path
 
 from core.models import MetricDefinition, UNE
@@ -200,7 +201,7 @@ def _investment_exec_display(usd_miles: Decimal | None) -> str:
     """Verifica muestra crecimiento inversiones en unidades enteras (~miles × 1000)."""
     if usd_miles is None:
         return ""
-    return _fmt_num((usd_miles * Decimal("1000")).quantize(Decimal("1")))
+    return format_whole_number(usd_miles * Decimal("1000"))
 
 
 def _get_fx(year: int, month: int) -> Decimal | None:
@@ -238,10 +239,10 @@ def _presupuesto_comisiones_gtq(ing_tgt: MonthlyTarget | None) -> Decimal | None
 
 
 def _ingresos_exec_usd_full(ing_res: MonthlyMetricResult | None) -> Decimal | None:
-    """Ejecución comisiones en USD enteros (measured_value = miles USD canónico)."""
+    """Ejecución comisiones en USD (measured_value = miles USD canónico × 1000)."""
     if ing_res is None or ing_res.measured_value is None:
         return None
-    return (Decimal(str(ing_res.measured_value)) * Decimal("1000")).quantize(Decimal("1"))
+    return Decimal(str(ing_res.measured_value)) * Decimal("1000")
 
 
 def _ingresos_exec_display(ing_res: MonthlyMetricResult | None, *, investment: bool = False) -> str:
@@ -250,7 +251,9 @@ def _ingresos_exec_display(ing_res: MonthlyMetricResult | None, *, investment: b
             return ""
         return _investment_exec_display(ing_res.measured_value)
     full = _ingresos_exec_usd_full(ing_res)
-    return _fmt_num(full) if full is not None else ""
+    if full is None:
+        return ""
+    return format_whole_number(full)
 
 
 def _metric_points(plan, une_code: str, metric_code: str, year: int, month: int, mode: str):

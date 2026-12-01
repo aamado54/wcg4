@@ -59,7 +59,7 @@ def _calc_duracion_horas(apertura, cierre) -> Decimal | None:
         return None
     delta = cierre - apertura
     hours = Decimal(str(delta.total_seconds())) / Decimal("3600")
-    return hours.quantize(Decimal("0.01")) if hours >= 0 else None
+    return hours if hours >= 0 else None
 
 
 def _preprocess(df: pd.DataFrame) -> pd.DataFrame:

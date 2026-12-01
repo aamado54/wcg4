@@ -6,14 +6,11 @@ Ver docs/pgc-puntos-proporcion-objetivos.md (histórico GTQ obsoleto para scorin
 
 from __future__ import annotations
 
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal
 
-from core.money_precision import MONEY_STORE_PLACES, quantize_store
 from core.models import MetricDefinition, UNE
 
-# Almacenamiento autoritativo: MonthlyMetricScore.points_awarded (decimal_places=4).
-# Hasta 2 dec aquí alinea con Excel/reporte; subir a 0.0001 si se exigen 4 dec en BD.
-POINTS_QUANTIZE = Decimal("0.01")
+# MonthlyMetricScore.points_awarded: decimal_places=4; sin quantize en el cálculo (ORM acota al guardar).
 
 CLIENTES_NUEVOS_MAX_POINTS = Decimal("15")
 VENTA_CRUZADA_MAX_POINTS = Decimal("10")
@@ -64,7 +61,7 @@ def proportional_points(
     if t <= 0:
         return Decimal("0"), False, f"{note_prefix}: meta ≤ 0."
     ratio = _cap_ratio(m, t)
-    pts = (full * ratio).quantize(POINTS_QUANTIZE, rounding=ROUND_HALF_UP)
+    pts = full * ratio
     achieved = ratio >= Decimal("1")
     return (
         pts,
@@ -138,9 +135,9 @@ def _ingresos_vs_meta_inputs(
     measured, target, *, une_code: str
 ) -> tuple[Decimal | None, Decimal | None]:
     """
-    Miles USD con precisión de almacenamiento (6 dec). El reporte puede truncar solo al mostrar.
+    Miles USD canónicos (misma magnitud para todas las UNE). Sin recorte en el cálculo de puntos.
     """
-    del une_code  # misma magnitud para todas las UNE en scoring
+    del une_code
     if measured is None or target is None:
         return None, None
     try:
@@ -148,8 +145,6 @@ def _ingresos_vs_meta_inputs(
         t = Decimal(str(target))
     except Exception:
         return None, None
-    m = quantize_store(m, places=MONEY_STORE_PLACES) or m
-    t = quantize_store(t, places=MONEY_STORE_PLACES) or t
     return m, t
 
 

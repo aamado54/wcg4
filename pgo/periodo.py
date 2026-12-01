@@ -29,7 +29,7 @@ def _horas_entre(inicio, fin) -> Decimal:
     if timezone.is_naive(fin):
         fin = timezone.make_aware(fin)
     delta = fin - inicio
-    return Decimal(str(round(delta.total_seconds() / 3600, 2)))
+    return Decimal(str(delta.total_seconds())) / Decimal("3600")
 
 
 @transaction.atomic
@@ -87,7 +87,7 @@ def recalculate_pgo_periodos(periodo: str | None = None) -> list[PgoResultadoPer
                 "tickets_cerrados": cerrados,
                 "tickets_abiertos": data["abiertos"],
                 "tiempo_promedio_horas": tiempo_prom,
-                "cumplimiento_sla_pct": sla_pct.quantize(Decimal("0.01")),
+                "cumplimiento_sla_pct": sla_pct,
             },
         )
         resultados.append(obj)
