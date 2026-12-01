@@ -21,7 +21,8 @@
         Meta y resultado mensual de venta cruzada por UNE y periodo.
     </p>
 
-    <form method="get" class="filters">
+    <form method="get" class="filters" id="venta-filter-form">
+        {% include "pgc/_metric_report_settings.html" %}
         <div>
             <label for="start_year">Año inicial</label><br>
             <select name="start_year" id="start_year">
@@ -84,6 +85,10 @@
         </div>
     </form>
 
+    {% if report_view == view_anual %}
+        {% include "pgc/_presupuesto_table_styles.html" %}
+        {% include "pgc/_metric_annual_section.html" %}
+    {% else %}
     <table>
         <thead>
             <tr>
@@ -152,25 +157,17 @@
         </tbody>
           
     </table>
+    {% endif %}
 </div>
 
 <script>
 document.addEventListener("DOMContentLoaded", function () {
-    const startPeriod = document.getElementById("start_period");
     const startYear = document.getElementById("start_year");
     const startMonth = document.getElementById("start_month");
     const sort = document.getElementById("sort");
     const dateOrder = document.getElementById("date_order");
     const groupMode = document.getElementById("group_mode");
     const btn = document.getElementById("btn-export-md");
-
-    function syncPeriodFields() {
-        if (!startPeriod) return;
-        const option = startPeriod.options[startPeriod.selectedIndex];
-        if (!option) return;
-        startYear.value = option.dataset.year || "";
-        startMonth.value = option.dataset.month || "";
-    }
 
     function syncSortFields() {
         if (!sort) return;
@@ -187,16 +184,14 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
 
-    const filterForm = document.querySelector("form.filters");
+    const filterForm = document.getElementById("venta-filter-form");
+    const viewSelect = document.getElementById("view");
+    const modeSelect = document.getElementById("mode");
+    if (viewSelect) viewSelect.addEventListener("change", () => filterForm && filterForm.submit());
+    if (modeSelect) modeSelect.addEventListener("change", () => filterForm && filterForm.submit());
     function applyFilters() {
-        if (typeof syncPeriodFields === "function") syncPeriodFields();
         if (typeof syncSortFields === "function") syncSortFields();
         if (filterForm) filterForm.submit();
-    }
-
-    if (startPeriod) {
-        startPeriod.addEventListener("change", applyFilters);
-        syncPeriodFields();
     }
 
     if (sort) {
@@ -214,7 +209,6 @@ document.addEventListener("DOMContentLoaded", function () {
     if (!btn) return;
 
     btn.addEventListener("click", async function () {
-        syncPeriodFields();
         syncSortFields();
 
         const params = new URLSearchParams({

@@ -87,6 +87,16 @@ from pgc.investment_ingresos import (
     get_investment_une,
     investment_real_map_for_periods,
 )
+from pgc.metric_report_annual import (
+    METRIC_VIEW_ANUAL as METRIC_REPORT_VIEW_ANUAL,
+    METRIC_VIEW_LIST as METRIC_REPORT_VIEW_LIST,
+    build_meta_metric_annual_tables,
+    get_metric_report_view,
+)
+
+SESSION_CLIENTES_VIEW = "pgc_clientes_view_v2"
+SESSION_VENTA_VIEW = "pgc_venta_cruzada_view_v2"
+SESSION_REQS_VIEW = "pgc_respuesta_reqs_view_v2"
 
 
 def _convert_row_amount_to_usd(row, fx_map):
@@ -1160,6 +1170,8 @@ def _build_dashboard_markdown(rows, report_filter, selected_mode="modo2"):
 def clientes_nuevos_report(request):
     report_filter = _get_report_filter(request)
     report_sort = get_report_sort(request)
+    report_view = get_metric_report_view(request, SESSION_CLIENTES_VIEW)
+    selected_mode = _get_pgc_mode(request)
 
     periods = _build_period_range(
         report_filter["start_year"],
@@ -1169,7 +1181,18 @@ def clientes_nuevos_report(request):
 
     metric, rows = _get_clientes_nuevos_rows(periods=periods)
     rows = sort_report_rows(rows, report_sort)
-    
+
+    annual_year = report_filter["start_year"]
+    annual_tables = (
+        build_meta_metric_annual_tables(
+            annual_year,
+            MetricDefinition.CODE_CLIENTES_NUEVOS,
+            mode=selected_mode,
+        )
+        if report_view == METRIC_REPORT_VIEW_ANUAL
+        else []
+    )
+
     context = {
         "rows": rows,
         "metric": metric,
@@ -1177,6 +1200,17 @@ def clientes_nuevos_report(request):
         "report_sort": report_sort,
         "available_periods": _get_available_periods(),
         "month_count_options": MONTH_COUNT_OPTIONS,
+        "report_view": report_view,
+        "view_lista": METRIC_REPORT_VIEW_LIST,
+        "view_anual": METRIC_REPORT_VIEW_ANUAL,
+        "annual_year": annual_year,
+        "annual_tables": annual_tables,
+        "selected_mode": selected_mode,
+        "selected_mode_label": PGC_MODE_LABELS.get(selected_mode, selected_mode),
+        "mode_choices": [(m, PGC_MODE_LABELS[m]) for m in PGC_MODE_OPTIONS],
+        "annual_intro": "Conteo de clientes nuevos por mes (meta vs reales).",
+        "real_row_label": "Clientes reales",
+        "meta_row_label": "Meta clientes",
     }
     return render(request, "pgc/clientes_nuevos.html", context)
 
@@ -1435,6 +1469,8 @@ def _get_venta_cruzada_rows(periods=None):
 def venta_cruzada_report(request):
     report_filter = _get_report_filter(request)
     report_sort = get_report_sort(request)
+    report_view = get_metric_report_view(request, SESSION_VENTA_VIEW)
+    selected_mode = _get_pgc_mode(request)
 
     periods = _build_period_range(
         report_filter["start_year"],
@@ -1444,7 +1480,18 @@ def venta_cruzada_report(request):
 
     metric, rows = _get_venta_cruzada_rows(periods=periods)
     rows = sort_report_rows(rows, report_sort)
-    
+
+    annual_year = report_filter["start_year"]
+    annual_tables = (
+        build_meta_metric_annual_tables(
+            annual_year,
+            MetricDefinition.CODE_VENTA_CRUZADA,
+            mode=selected_mode,
+        )
+        if report_view == METRIC_REPORT_VIEW_ANUAL
+        else []
+    )
+
     context = {
         "rows": rows,
         "metric": metric,
@@ -1452,6 +1499,17 @@ def venta_cruzada_report(request):
         "report_sort": report_sort,
         "available_periods": _get_available_periods(),
         "month_count_options": MONTH_COUNT_OPTIONS,
+        "report_view": report_view,
+        "view_lista": METRIC_REPORT_VIEW_LIST,
+        "view_anual": METRIC_REPORT_VIEW_ANUAL,
+        "annual_year": annual_year,
+        "annual_tables": annual_tables,
+        "selected_mode": selected_mode,
+        "selected_mode_label": PGC_MODE_LABELS.get(selected_mode, selected_mode),
+        "mode_choices": [(m, PGC_MODE_LABELS[m]) for m in PGC_MODE_OPTIONS],
+        "annual_intro": "Referidos / venta cruzada por mes.",
+        "real_row_label": "Ejecutado",
+        "meta_row_label": "Meta VC",
     }
     return render(request, "pgc/venta_cruzada.html", context)
 
@@ -1615,6 +1673,8 @@ def _get_respuesta_reqs_rows(periods=None):
 def respuesta_reqs_report(request):
     report_filter = _get_report_filter(request)
     report_sort = get_report_sort(request)
+    report_view = get_metric_report_view(request, SESSION_REQS_VIEW)
+    selected_mode = _get_pgc_mode(request)
 
     periods = _build_period_range(
         report_filter["start_year"],
@@ -1625,6 +1685,18 @@ def respuesta_reqs_report(request):
     metric, rows = _get_respuesta_reqs_rows(periods=periods)
     rows = sort_report_rows(rows, report_sort)
 
+    annual_year = report_filter["start_year"]
+    annual_tables = (
+        build_meta_metric_annual_tables(
+            annual_year,
+            MetricDefinition.CODE_RESPUESTA_REQS,
+            mode=selected_mode,
+            exclude_une_codes=frozenset({UNE.CODE_INSURANCE}),
+        )
+        if report_view == METRIC_REPORT_VIEW_ANUAL
+        else []
+    )
+
     context = {
         "rows": rows,
         "metric": metric,
@@ -1632,6 +1704,17 @@ def respuesta_reqs_report(request):
         "report_sort": report_sort,
         "available_periods": _get_available_periods(),
         "month_count_options": MONTH_COUNT_OPTIONS,
+        "report_view": report_view,
+        "view_lista": METRIC_REPORT_VIEW_LIST,
+        "view_anual": METRIC_REPORT_VIEW_ANUAL,
+        "annual_year": annual_year,
+        "annual_tables": annual_tables,
+        "selected_mode": selected_mode,
+        "selected_mode_label": PGC_MODE_LABELS.get(selected_mode, selected_mode),
+        "mode_choices": [(m, PGC_MODE_LABELS[m]) for m in PGC_MODE_OPTIONS],
+        "annual_intro": "Cumplimiento binario (0/1) y puntos de requerimientos. Insurance no aplica.",
+        "real_row_label": "Real (0/1)",
+        "meta_row_label": "Meta",
     }
     return render(request, "pgc/respuesta_reqs.html", context)
 

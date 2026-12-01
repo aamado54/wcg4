@@ -1,0 +1,24 @@
+<div class="metric-report-settings">
+  <div>
+    <label for="view">Formato del reporte</label><br>
+    <select name="view" id="view">
+      <option value="{{ view_lista }}" {% if report_view == view_lista %}selected{% endif %}>Lista (detalle)</option>
+      <option value="{{ view_anual }}" {% if report_view == view_anual %}selected{% endif %}>Anual por UNE</option>
+    </select>
+    <p class="muted" style="margin:4px 0 0; font-size:0.78rem; max-width:20rem;">
+      {% if report_view == view_anual %}
+        Muestra los 12 meses del <strong>año inicial</strong> del filtro.
+      {% else %}
+        Rango según mes inicial y cantidad de meses.
+      {% endif %}
+    </p>
+  </div>
+  <div>
+    <label for="mode">Modalidad puntos</label><br>
+    <select name="mode" id="mode">
+      {% for value, label in mode_choices %}
+      <option value="{{ value }}" {% if selected_mode == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+</div>

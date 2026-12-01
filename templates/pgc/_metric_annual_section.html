@@ -1,0 +1,59 @@
+{% load l10n wcg_format %}
+<div class="metric-anual-wrap">
+  <p class="muted" style="margin-top:0;">
+    Año {{ annual_year|unlocalize }} · {{ annual_intro|default:"Meta, ejecución, cumplimiento y puntos por mes." }}
+    {% if selected_mode_label %} Puntos en modalidad {{ selected_mode_label }}.{% endif %}
+  </p>
+  {% for table in annual_tables %}
+  <div class="metric-anual-block">
+    <h3>{{ table.title }}</h3>
+    <div style="overflow-x:auto;">
+      <table class="pgc-presupuesto">
+        <thead>
+          <tr>
+            <th class="mes-corner">MES</th>
+            {% for ml in table.month_labels %}
+            <th class="month-h">{{ ml }}</th>
+            {% endfor %}
+            <th class="total-h">TOTAL</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="concept">{{ meta_row_label|default:"Meta" }}</td>
+            {% for v in table.meta %}
+            <td>{% if v is not None %}{{ v|floatformat:0|unlocalize }}{% endif %}</td>
+            {% endfor %}
+            <td class="total-cell">{% if table.meta_total is not None %}{{ table.meta_total|floatformat:0|unlocalize }}{% endif %}</td>
+          </tr>
+          <tr>
+            <td class="concept">{{ real_row_label|default:"Ejecutado" }}</td>
+            {% for v in table.real %}
+            <td>{% if v is not None %}{{ v|floatformat:0|unlocalize }}{% endif %}</td>
+            {% endfor %}
+            <td class="total-cell">{% if table.real_total is not None %}{{ table.real_total|floatformat:0|unlocalize }}{% endif %}</td>
+          </tr>
+          <tr>
+            <td class="concept">Cumple</td>
+            {% for v in table.cumple %}
+            <td class="{% if v is True %}cumple-si{% elif v is False %}cumple-no{% endif %}">
+              {% if v is True %}Sí{% elif v is False %}No{% endif %}
+            </td>
+            {% endfor %}
+            <td class="total-cell"></td>
+          </tr>
+          <tr>
+            <td class="concept">Puntos</td>
+            {% for v in table.puntos %}
+            <td>{% if v is not None %}{{ v|wcg_num:2 }}{% endif %}</td>
+            {% endfor %}
+            <td class="total-cell">{% if table.puntos_total is not None %}{{ table.puntos_total|wcg_num:2 }}{% endif %}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% empty %}
+  <p class="muted">Sin datos para este año.</p>
+  {% endfor %}
+</div>

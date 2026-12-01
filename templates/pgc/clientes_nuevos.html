@@ -17,7 +17,8 @@
         El Tablero reporta el resultado final en <strong>puntos</strong>.
     </p>
 
-    <form method="get" class="filters">
+    <form method="get" class="filters" id="clientes-filter-form">
+        {% include "pgc/_metric_report_settings.html" %}
         <div>
             <label for="start_year">Año inicial</label><br>
             <select name="start_year" id="start_year">
@@ -80,6 +81,10 @@
         </div>
     </form>
 
+    {% if report_view == view_anual %}
+        {% include "pgc/_presupuesto_table_styles.html" %}
+        {% include "pgc/_metric_annual_section.html" %}
+    {% else %}
     <table>
         <thead>
             <tr>
@@ -201,6 +206,7 @@
             {% endfor %}
         </tbody>
     </table>
+    {% endif %}
 </div>
 
 <script>
@@ -226,7 +232,11 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    const filterForm = document.querySelector("form.filters");
+    const filterForm = document.getElementById("clientes-filter-form");
+    const viewSelect = document.getElementById("view");
+    const modeSelect = document.getElementById("mode");
+    if (viewSelect) viewSelect.addEventListener("change", () => filterForm && filterForm.submit());
+    if (modeSelect) modeSelect.addEventListener("change", () => filterForm && filterForm.submit());
     function applyFilters() {
         if (typeof syncSortFields === "function") syncSortFields();
         if (filterForm) filterForm.submit();
