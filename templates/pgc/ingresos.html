@@ -166,24 +166,18 @@
     .ingresos-col-full { display: none; }
   }
 </style>
+{% include "pgc/_report_notes_styles.html" %}
 <div class="card">
   <div class="wcg-report-head" style="margin-top:0;">
-    <h2 style="margin:0;">Ingresos vs meta</h2>
+    <div style="display:flex; align-items:center; gap:0.35rem; flex:1 1 auto; min-width:0;">
+      <h2 style="margin:0;">Ingresos vs meta</h2>
+      {% include "pgc/_report_info_btn.html" with info_label="Notas metodológicas del reporte" %}
+    </div>
     {% include "includes/module_mark.html" with module="pgc" %}
   </div>
   <p class="muted">
     Meta y resultado mensual de ingresos por UNE y periodo.
   </p>
-  <p class="currency-hint">
-    Montos oficiales en miles de US$ (política PGC). Use «Moneda» para ver quetzales de referencia
-    (comisiones Objetivos) al validar contra la hoja del autor.
-  </p>
-  {% if annual_year == 2026 %}
-  <div class="adm-units-note" role="note" style="margin:0 0 14px; padding:10px 12px; background:#fffbeb; border:1px solid #fcd34d; border-radius:8px; font-size:0.88rem;">
-    <strong>Inversiones (2026):</strong> {{ investment_bank_loans_policy_2026_note }}
-  </div>
-  {% endif %}
-
   <form method="get" class="filters" id="ingresos-filter-form">
       <div>
           <label for="start_year">Año inicial</label><br>
@@ -288,7 +282,12 @@
     </p>
     {% for table in annual_tables %}
     <div class="ingresos-anual-block">
-      <h3>{{ table.title }}</h3>
+      <h3>
+        {{ table.title }}
+        {% if table.show_investment_growth_notes %}
+        {% include "pgc/_report_info_btn.html" with info_label="Notas metodológicas del reporte" %}
+        {% endif %}
+      </h3>
       <div style="overflow-x:auto;">
         <table class="pgc-presupuesto">
           <thead>
@@ -464,6 +463,8 @@
     </tbody>
   </table>
   {% endif %}
+
+  {% include "pgc/_report_methodology_footer.html" %}
 </div>
 
 <script>

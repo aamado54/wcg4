@@ -125,11 +125,14 @@
 </style>
 {% endblock %}
 {% block content %}
+{% include "includes/report_notes_styles.html" %}
 <div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2 mt-2">
-  <div class="wcg-report-head">
-    <h1 class="h4 fw-semibold mb-0">Riesgo — Comando Balón</h1>
+  <div class="wcg-report-head" style="flex:1;">
+    <div class="d-flex align-items-center flex-wrap gap-2">
+      <h1 class="h4 fw-semibold mb-0">Riesgo — Comando Balón</h1>
+      {% include "includes/report_info_btn.html" with info_label="Notas metodológicas del reporte" %}
+    </div>
     {% include "includes/module_mark.html" with module="risk" %}
-    <p class="text-muted small mb-0 mt-1">Montos en quetzales (GTQ).</p>
   </div>
   <div class="d-flex gap-1 flex-wrap align-items-center balon-actions">
     <a href="{% url 'risk:financiero_institucional' %}" class="btn btn-sm btn-fi-inst">Estados Financieros</a>
@@ -274,4 +277,6 @@
   </ul>
 </div>
 {% endif %}
+
+{% include "includes/report_methodology_footer.html" %}
 {% endblock %}

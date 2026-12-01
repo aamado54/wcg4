@@ -1,0 +1,13 @@
+{# Notas ⓘ desplegables. Requiere `report_notes` (lista {title, body}). Opcional: info_label #}
+{% if report_notes %}
+<details class="report-info-pill">
+  <summary class="report-info-pill-btn" aria-label="{{ info_label|default:'Notas metodológicas' }}">
+    <span class="report-info-icon" aria-hidden="true">i</span>
+  </summary>
+  <div class="report-info-popover" role="note">
+    {% for note in report_notes %}
+    <p><strong>{{ note.title }}</strong>{{ note.body }}</p>
+    {% endfor %}
+  </div>
+</details>
+{% endif %}

@@ -11,6 +11,7 @@ from core.access import risk_gerencia_required
 from . import calc as engine
 from .calc.money import fmt_money, latest_usd_gtq, unit_label
 from .models import GerenciaScenario, GerenciaSettings, GerenciaStressReport
+from .report_notes import gerencia_config_report_notes, gerencia_page_report_notes
 
 
 def _bu(request) -> str:
@@ -69,12 +70,25 @@ def _crumbs(*labels):
 def _page(request, active: str, **extra):
     ccy = _ccy(request)
     fx = _fx()
+    strict = _strict()
+    board = extra.get("board")
+    vista = extra.get("vista")
+    if active == "config":
+        report_notes = gerencia_config_report_notes()
+    else:
+        report_notes = gerencia_page_report_notes(
+            active,
+            strict=strict,
+            board=board if isinstance(board, dict) else None,
+            vista=vista,
+        )
     ctx = {
         "nav": _nav(active),
         "ccy": ccy,
         "fx": fx,
         "unit_label": unit_label(ccy),
-        "strict_gerencial": _strict(),
+        "strict_gerencial": strict,
+        "report_notes": report_notes,
         **extra,
     }
     return ctx

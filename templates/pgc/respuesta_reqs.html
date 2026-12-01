@@ -12,9 +12,13 @@
     background: #ffffff;
   }
 </style>
+{% include "pgc/_report_notes_styles.html" %}
 <div class="card">
     <div class="wcg-report-head" style="margin-top:0;">
-      <h2 style="margin:0;">Respuesta a requerimientos vs meta</h2>
+      <div style="display:flex; align-items:center; gap:0.35rem; flex:1 1 auto; min-width:0;">
+        <h2 style="margin:0;">Respuesta a requerimientos vs meta</h2>
+        {% include "pgc/_report_info_btn.html" with info_label="Notas metodológicas del reporte" %}
+      </div>
       {% include "includes/module_mark.html" with module="pgc" %}
     </div>
     <p class="muted">
@@ -162,6 +166,8 @@
         </tbody>
     </table>
     {% endif %}
+
+    {% include "pgc/_report_methodology_footer.html" %}
 </div>
 
 <script>

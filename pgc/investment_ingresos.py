@@ -38,11 +38,11 @@ def investment_ingresos_target_miles(target_value: Decimal | None) -> Decimal | 
     return quantize_store(v)
 
 INVESTMENT_BANK_LOANS_POLICY_2026_NOTE = (
-    "Inversiones 2026: enero–agosto el crecimiento neto (miles USD) incluye préstamos "
-    "bancarios en el total de captaciones; desde octubre 2026 el score PGC usa solo "
-    "Δ AP+PG (los archivos Capital_Bancos de sep/oct no alimentan saldos en el incremento). "
-    "Septiembre 2026: Δ AP+PG más el préstamo bancario de julio→agosto pendiente de "
-    "registrar en agosto (sin Capital_Bancos ago en archivo histórico)."
+    "Inversiones: hasta agosto 2026 el crecimiento neto (miles USD) usa captaciones "
+    "AP+PG + préstamos bancarios (Δ mes a mes). Desde septiembre 2026 los préstamos "
+    "no entran en captaciones para el incremento PGC (equivalente a cero). "
+    "Septiembre 2026 además suma el puente bancario julio→agosto cuando agosto "
+    "no tenía snapshot Capital_Bancos en archivo histórico."
 )
 
 INVESTMENT_FORCED_GROWTH_MARKER = "PGC_FORZADO"
@@ -75,9 +75,12 @@ def _banks_included_cutoff_month_2026() -> int:
 
 
 def banks_count_in_investment_growth(year: int, month: int) -> bool:
-    if year == 2026:
-        return month <= _banks_included_cutoff_month_2026()
-    return True
+    """True si el incremento PGC incluye préstamos en captaciones (mes a mes)."""
+    if year > 2026:
+        return False
+    if year < 2026:
+        return True
+    return month <= _banks_included_cutoff_month_2026()
 
 
 def _bank_snapshot_total_usd(year: int, month: int) -> Decimal | None:

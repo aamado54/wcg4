@@ -75,17 +75,22 @@ DASHBOARD_ANUAL_UNE_ORDER = (
 from core.money_precision import MONEY_STORE_PLACES, quantize_store
 from pgc.income_conversion import evaluate_result_achievement
 from pgc.objetivos_scoring import (
-    INSURANCE_REQS_GRACE_NOTE,
     insurance_respuesta_reqs_excluded_from_score,
     resolve_respuesta_reqs_compliance,
     respuesta_reqs_points_awarded,
 )
 from pgc.investment_ingresos import (
-    INVESTMENT_BANK_LOANS_POLICY_2026_NOTE,
     build_fx_map,
     convert_row_amount_to_usd,
     get_investment_une,
     investment_real_map_for_periods,
+)
+from pgc.report_notes import (
+    clientes_nuevos_report_notes,
+    ingresos_vs_meta_report_notes,
+    insurance_reqs_report_notes,
+    pgc_scoreboard_report_notes,
+    venta_cruzada_report_notes,
 )
 from pgc.metric_report_annual import (
     METRIC_VIEW_ANUAL as METRIC_REPORT_VIEW_ANUAL,
@@ -771,7 +776,7 @@ def pgc_dashboard(request):
         "view_anual": DASHBOARD_VIEW_ANUAL,
         "annual_year": annual_year,
         "annual_tables": annual_tables,
-        "insurance_reqs_grace_note": INSURANCE_REQS_GRACE_NOTE,
+        "report_notes": pgc_scoreboard_report_notes(),
         "chart_payload_json": json.dumps(chart_payload, ensure_ascii=False),
         "chart_rows": [
             {
@@ -1211,6 +1216,7 @@ def clientes_nuevos_report(request):
         "annual_intro": "Conteo de clientes nuevos por mes (meta vs reales).",
         "real_row_label": "Clientes reales",
         "meta_row_label": "Meta clientes",
+        "report_notes": clientes_nuevos_report_notes(),
     }
     return render(request, "pgc/clientes_nuevos.html", context)
 
@@ -1510,6 +1516,7 @@ def venta_cruzada_report(request):
         "annual_intro": "Referidos / venta cruzada por mes.",
         "real_row_label": "Ejecutado",
         "meta_row_label": "Meta VC",
+        "report_notes": venta_cruzada_report_notes(),
     }
     return render(request, "pgc/venta_cruzada.html", context)
 
@@ -1712,9 +1719,10 @@ def respuesta_reqs_report(request):
         "selected_mode": selected_mode,
         "selected_mode_label": PGC_MODE_LABELS.get(selected_mode, selected_mode),
         "mode_choices": [(m, PGC_MODE_LABELS[m]) for m in PGC_MODE_OPTIONS],
-        "annual_intro": "Cumplimiento binario (0/1) y puntos de requerimientos. Insurance no aplica.",
+        "annual_intro": "Cumplimiento binario (0/1) y puntos de requerimientos.",
         "real_row_label": "Real (0/1)",
         "meta_row_label": "Meta",
+        "report_notes": insurance_reqs_report_notes(),
     }
     return render(request, "pgc/respuesta_reqs.html", context)
 
@@ -2024,6 +2032,7 @@ def _build_ingresos_annual_tables(year, *, decimals: int = INGRESOS_DEFAULT_DECI
         tables.append({
             "une": une,
             "title": une.name_es,
+            "show_investment_growth_notes": une.code in INVESTMENT_UNE_CODES_ANUAL,
             "income_label": INGRESOS_INCOME_LABEL.get(une.code, "Comisiones"),
             "income_decimals": income_decimals,
             "month_labels": list(MONTH_ABBR_ES),
@@ -2130,27 +2139,13 @@ def _get_ingresos_rows(periods=None, *, display_decimals: int = INGRESOS_DEFAULT
             cumple = bool(result.is_achieved) if result else False
 
         if target.une.code in {"INVESTMENT", "INVESTMENTS", "INVERSIONES"}:
-            if target.year == 2026 and target.month >= 10:
-                metodo = "Crecimiento neto mensual (solo AP + PG, miles USD)"
-                observacion = INVESTMENT_BANK_LOANS_POLICY_2026_NOTE
-            elif target.year == 2026 and target.month == 9:
-                metodo = (
-                    "Crecimiento neto mensual (AP + PG + puente bancario jul→ago, miles USD)"
-                )
-                observacion = INVESTMENT_BANK_LOANS_POLICY_2026_NOTE
-            elif target.year == 2026:
-                metodo = "Crecimiento neto mensual (AP + PG + bancos, miles USD)"
-                observacion = (
-                    "Inversiones 2026 (ene–ago): incremento del total dolarizado "
-                    "AP + PG + préstamos bancarios respecto al mes anterior."
-                )
-            else:
-                metodo = "Crecimiento neto mensual (AP + PG + bancos, USD)"
-                observacion = (
-                    "En Investment, el ingreso del score mensual es el incremento "
-                    "dolarizado del total de acciones preferentes, pagarés y préstamos "
-                    "bancarios respecto al mes anterior."
-                )
+            from pgc.report_notes import (
+                investment_growth_method_label,
+                investment_growth_period_summary,
+            )
+
+            metodo = investment_growth_method_label(target.year, target.month)
+            observacion = investment_growth_period_summary(target.year, target.month)
             observacion_base = observacion
             tc_label = ""
         else:
@@ -2361,8 +2356,7 @@ def ingresos_report(request):
         "annual_tables": annual_tables,
         "view_lista": INGRESOS_VIEW_LIST,
         "view_anual": INGRESOS_VIEW_ANUAL,
-        "insurance_reqs_grace_note": INSURANCE_REQS_GRACE_NOTE,
-        "investment_bank_loans_policy_2026_note": INVESTMENT_BANK_LOANS_POLICY_2026_NOTE,
+        "report_notes": ingresos_vs_meta_report_notes(),
     }
 
     return render(request, "pgc/ingresos.html", context)

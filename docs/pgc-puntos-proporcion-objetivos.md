@@ -100,7 +100,7 @@ puntos_vc_ejec = P_vc × min(1, max(0, ratio_vc))
 
 **Factoraje, Leasing, Inversiones:** en la hoja, puntos de ejecución de reqs suelen ser **0 o 5** según cumplimiento (binario), alineado con `P_req` cuando aplica.
 
-**Insurance (excepción de negocio, documentada en UI):** la hoja marca **“NO APLICA”** y **0** puntos de reqs. Por ahora la app **sí otorga los puntos provisionales** (p. ej. 5) vía cumplimiento manual, porque aún falta información y no se penaliza a Insurance con el mismo esquema que otras UNE. Esa decisión **no** se presenta como equivalente a la hoja: en **Tablero** y **Respuesta reqs** aparece una **nota visible** (`INSURANCE_REQS_GRACE_NOTE` en `pgc/objetivos_scoring.py`).
+**Insurance (excepción de negocio, documentada en UI):** la hoja marca **“NO APLICA”** y **0** puntos de reqs. Por ahora la app **sí otorga los puntos provisionales** (p. ej. 5) vía cumplimiento manual, porque aún falta información y no se penaliza a Insurance con el mismo esquema que otras UNE. Esa decisión **no** se presenta como equivalente a la hoja: en **Tablero** y **Respuesta reqs** la nota vive en el icono ⓘ y en «Notas metodológicas del reporte» al pie (`INSURANCE_REQS_GRACE_NOTE` / `pgc/report_notes.py`).
 
 **Otras UNE:** reqs en modo2 = **binario** (cumple manual → `P_req`; no cumple → 0).
 

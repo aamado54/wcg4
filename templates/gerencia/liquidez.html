@@ -13,10 +13,14 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
 {% endblock %}
 {% block content %}
+{% include "includes/report_notes_styles.html" %}
 <div class="ge-wrap mx-auto mt-2 mb-4">
   <div class="mb-2">
     <div class="ge-kicker">Centro Gerencial · con bandas de referencia</div>
-    <h1 class="ge-title">Liquidez y solvencia</h1>
+    <div class="d-flex align-items-center flex-wrap gap-2 ge-title-row">
+      <h1 class="ge-title mb-0">Liquidez y solvencia</h1>
+      {% include "includes/report_info_btn.html" %}
+    </div>
     <p class="ge-sub">Ratios con zona óptima para NBFI factoraje/leasing, peers y detección de saltos estructurales.</p>
   </div>
   {% include "gerencia/_nav.html" %}
@@ -31,23 +35,11 @@
       <a href="?bu={{ bu }}&amp;vista=contable" class="{% if vista == 'contable' %}active{% endif %}">Vista contable</a>
       <a href="?bu={{ bu }}&amp;vista=gerencial" class="{% if vista == 'gerencial' %}active{% endif %}">Vista gerencial</a>
     </div>
-    {% if strict_gerencial %}<span class="ge-strict-note">Estricta ON · preferentes en pasivo a 1 año</span>{% endif %}
   </div>
 
   {% if board.status != "ok" %}
   <div class="ge-panel"><div class="ge-panel-b text-muted">Sin datos.</div></div>
   {% else %}
-  {% if board.story or board.break_note %}
-  <div class="mb-2">
-    <button type="button" class="btn btn-sm btn-outline-secondary" id="geLiqNotesBtn" aria-expanded="false">
-      Ver notas
-    </button>
-    <div id="geLiqNotes" class="ge-help-panel mt-2" style="margin-top:0.5rem;">
-      {% if board.story %}<div class="ge-story mb-0" style="margin:0;">{{ board.story }}</div>{% endif %}
-      {% if board.break_note %}<div class="ge-break mb-0" style="margin:0.65rem 0 0;">{{ board.break_note }}</div>{% endif %}
-    </div>
-  </div>
-  {% endif %}
 
   <div class="row g-3 mb-3">
     {% for c in board.cards %}
@@ -104,20 +96,13 @@
     </div>
   </div>
   {% endif %}
+
+  {% include "includes/report_methodology_footer.html" %}
 </div>
 {% endblock %}
 {% block extra_js %}
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-  const notesBtn = document.getElementById('geLiqNotesBtn');
-  const notesPanel = document.getElementById('geLiqNotes');
-  if (notesBtn && notesPanel) {
-    notesBtn.addEventListener('click', function () {
-      const open = notesPanel.classList.toggle('open');
-      notesBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-      notesBtn.textContent = open ? 'Ocultar notas' : 'Ver notas';
-    });
-  }
   if (!window.Chart) return;
   const raw = {{ chart_json|safe }};
   const z = {{ z_json|safe }};

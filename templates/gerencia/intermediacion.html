@@ -6,14 +6,15 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
 {% endblock %}
 {% block content %}
+{% include "includes/report_notes_styles.html" %}
 <div class="ge-wrap mx-auto mt-2 mb-4">
   <div class="mb-2">
     <div class="ge-kicker">Centro Gerencial · núcleo del negocio</div>
-    <h1 class="ge-title">Intermediación financiera</h1>
-    <p class="ge-sub">
-      Los cuadros C–E acumulan productos, costos, margen, overhead y utilidad del período elegido
-      (terminando en la fecha indicada). Colocaciones y captaciones son saldos al cierre.
-    </p>
+    <div class="d-flex align-items-center flex-wrap gap-2 ge-title-row">
+      <h1 class="ge-title mb-0">Intermediación financiera</h1>
+      {% include "includes/report_info_btn.html" %}
+    </div>
+    <p class="ge-sub">Productos, costos, margen y utilidad por período y unidad.</p>
   </div>
 
   {% include "gerencia/_nav.html" %}
@@ -214,6 +215,8 @@
   </div>
   {% endif %}
   {% endif %}
+
+  {% include "includes/report_methodology_footer.html" %}
 </div>
 
 {% if board.fondeo_detalle %}

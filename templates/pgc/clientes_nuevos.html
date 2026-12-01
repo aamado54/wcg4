@@ -4,17 +4,17 @@
 {% block title %}Clientes vs meta{% endblock %}
 
 {% block content %}
+{% include "includes/report_notes_styles.html" %}
 <div class="card">
     <div class="wcg-report-head" style="margin-top:0;">
-      <h2 style="margin:0;">Clientes vs meta</h2>
+      <div style="display:flex; align-items:center; gap:0.35rem; flex:1 1 auto; min-width:0;">
+        <h2 style="margin:0;">Clientes vs meta</h2>
+        {% include "includes/report_info_btn.html" with info_label="Notas metodológicas del reporte" %}
+      </div>
       {% include "includes/module_mark.html" with module="pgc" %}
     </div>
     <p class="muted">
         Meta y resultado mensual con número de clientes nuevos por UNE y periodo, y detalle de todos los clientes.
-    </p>
-    <p class="muted" style="margin-top:4px;">
-        <strong>Nota:</strong> el score de ingresos se calcula en USD.
-        El Tablero reporta el resultado final en <strong>puntos</strong>.
     </p>
 
     <form method="get" class="filters" id="clientes-filter-form">
@@ -207,6 +207,8 @@
         </tbody>
     </table>
     {% endif %}
+
+    {% include "includes/report_methodology_footer.html" %}
 </div>
 
 <script>

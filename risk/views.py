@@ -34,6 +34,8 @@ def comando_balon(request):
         .select_related("entidad")
         .order_by("fecha_programada")[:40]
     )
+    from risk.report_notes import risk_comando_balon_report_notes
+
     return render(
         request,
         "risk/riskcommandobalon.html",
@@ -45,6 +47,7 @@ def comando_balon(request):
             "mora_alta": mora_alta,
             "pagos_vencidos": pagos_vencidos,
             "niveles": RiskOperationSnapshot.NIVEL_CHOICES,
+            "report_notes": risk_comando_balon_report_notes(),
             "breadcrumbs": [
                 {"label": "Panel principal", "url": "/panel/"},
                 {"label": "Riesgo — Comando Balón"},
@@ -300,6 +303,15 @@ def financiero_institucional(request):
     ]
     if bu not in dict(bu_choices):
         bu = "T"
+
+    from risk.report_notes import risk_financiero_institucional_notes
+
+    report_notes = risk_financiero_institucional_notes(
+        story=getattr(board, "story", None),
+        strategy_notes=getattr(board, "strategy_notes", None),
+        projection_note=getattr(board, "projection_note", None),
+    )
+
     return render(
         request,
         "risk/financiero_institucional.html",
@@ -307,6 +319,7 @@ def financiero_institucional(request):
             "board": board,
             "bu": bu,
             "bu_choices": bu_choices,
+            "report_notes": report_notes,
             "chart_activo_json": json.dumps(board.chart_activo),
             "chart_util_json": json.dumps(board.chart_util),
             "chart_riesgo_json": json.dumps(board.chart_riesgo),

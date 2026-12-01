@@ -174,9 +174,13 @@
     background: #fff !important;
   }
 </style>
+{% include "pgc/_report_notes_styles.html" %}
 <div class="card">
     <div class="wcg-report-head" style="margin-top:0;">
-      <h2 style="margin:0;">Tablero principal de puntos — {{ selected_mode_label|default:selected_mode }}</h2>
+      <div style="display:flex; align-items:center; gap:0.35rem; flex:1 1 auto; min-width:0;">
+        <h2 style="margin:0;">Tablero principal de puntos — {{ selected_mode_label|default:selected_mode }}</h2>
+        {% include "pgc/_report_info_btn.html" with info_label="Notas metodológicas del reporte" %}
+      </div>
       {% include "includes/module_mark.html" with module="pgc" %}
     </div>
   
@@ -267,11 +271,6 @@
             {% csrf_token %}
         </div>
     </form>
-
-    <div class="pgc-callout pgc-callout-info" style="margin:0 0 14px; padding:12px 14px; background:#eff6ff; border:1px solid #93c5fd; border-radius:8px; font-size:0.9rem; line-height:1.45;">
-      <strong>Insurance — respuesta a requerimientos:</strong>
-      {{ insurance_reqs_grace_note }}
-    </div>
 
     {% if board_view == view_anual %}
     <div class="tablero-anual-wrap">
@@ -402,6 +401,8 @@
           
     </table>
     {% endif %}
+
+    {% include "pgc/_report_methodology_footer.html" %}
 </div>
 
 <div class="card" style="margin-top:24px;">

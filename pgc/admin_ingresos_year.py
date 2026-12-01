@@ -353,6 +353,8 @@ def get_ingresos_year_context(year: int, capture_currency: str = "GTQ") -> dict:
             "cells": cells,
         })
 
+    from pgc.report_notes import ingresos_year_capture_report_notes
+
     return {
         "year": year,
         "plan": plan,
@@ -362,6 +364,7 @@ def get_ingresos_year_context(year: int, capture_currency: str = "GTQ") -> dict:
         "capture_currency": currency,
         "missing_fx_months": missing_fx_for_gtq,
         "label": str(year),
+        "report_notes": ingresos_year_capture_report_notes(year),
     }
 
 

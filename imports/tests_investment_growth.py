@@ -170,6 +170,11 @@ class InvestmentGrowthCalcTests(TestCase):
         gross = investment_gross_usd(2026, 1)
         self.assertEqual(gross["total_usd"], Decimal("250"))
 
+    def test_years_after_2026_exclude_bank_loans(self):
+        self.assertFalse(banks_count_in_investment_growth(2027, 1))
+        self.assertFalse(banks_count_in_investment_growth(2027, 8))
+        self.assertTrue(banks_count_in_investment_growth(2025, 12))
+
     def test_2026_sep_growth_excludes_bank_loans(self):
         self.assertFalse(banks_count_in_investment_growth(2026, 9))
         self.assertFalse(banks_count_in_investment_growth(2026, 10))

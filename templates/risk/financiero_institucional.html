@@ -82,11 +82,15 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
 {% endblock %}
 {% block content %}
+{% include "includes/report_notes_styles.html" %}
 <div class="fi-wrap mx-auto mt-2 mb-4">
   <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
-    <div>
+    <div class="flex-grow-1">
       <div class="fi-kicker">Balón de Riesgo · Institución</div>
-      <h1 class="fi-title">Estados financieros · estrategia y riesgo</h1>
+      <div class="d-flex align-items-center flex-wrap gap-2">
+        <h1 class="fi-title mb-0">Estados financieros · estrategia y riesgo</h1>
+        {% include "includes/report_info_btn.html" %}
+      </div>
       <p class="fi-sub">Histórico wc-mod5c + importación wcup2 (últimos meses) · unidades {{ board.unit }}. Distinción utilidad contable vs gerencial (disciplina qf).</p>
     </div>
     <div class="d-flex gap-1 flex-wrap align-items-center">
@@ -113,8 +117,6 @@
     </div>
   </div>
   {% else %}
-
-  <div class="fi-story">{{ board.story }}</div>
 
   {% if board.data_warnings %}
   <details class="fi-warn-wrap">
@@ -176,15 +178,6 @@
             {% endfor %}
             </tbody>
           </table>
-        </div>
-      </div>
-      <div class="fi-panel">
-        <div class="fi-panel-h"><span>Notas de estrategia / riesgo</span></div>
-        <div class="fi-panel-b">
-          <ul class="fi-notes">
-            {% for n in board.strategy_notes %}<li>{{ n }}</li>{% endfor %}
-          </ul>
-          <p class="small text-muted mb-0 mt-2">{{ board.projection_note }}</p>
         </div>
       </div>
     </div>
@@ -304,5 +297,7 @@
   });
   </script>
   {% endif %}
+
+  {% include "includes/report_methodology_footer.html" %}
 </div>
 {% endblock %}

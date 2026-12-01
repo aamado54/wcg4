@@ -2,31 +2,17 @@
 {% block title %}What-if — Centro Gerencial{% endblock %}
 {% block extra_head %}{% include "gerencia/_styles.html" %}{% endblock %}
 {% block content %}
+{% include "includes/report_notes_styles.html" %}
 <div class="ge-wrap mx-auto mt-2 mb-4">
-  <div class="mb-2 d-flex justify-content-between align-items-start gap-2 flex-wrap">
-    <div>
-      <div class="ge-kicker">Centro Gerencial · Control simplificado</div>
-      <h1 class="ge-title">What-if</h1>
-      <p class="ge-sub">Todos los campos son <strong>porcentajes</strong>. Ejemplo: escriba <code>10</code> para 10%.</p>
+  <div class="mb-2">
+    <div class="ge-kicker">Centro Gerencial · Control simplificado</div>
+    <div class="d-flex align-items-center flex-wrap gap-2 ge-title-row">
+      <h1 class="ge-title mb-0">What-if</h1>
+      {% include "includes/report_info_btn.html" %}
     </div>
-    <div>
-      <button type="button" class="ge-help-btn" id="whatifHelpBtn" title="Cómo se calcula" aria-expanded="false">?</button>
-    </div>
+    <p class="ge-sub">Campos en porcentaje (10 = 10%). Metodología en ⓘ o al pie.</p>
   </div>
   {% include "gerencia/_nav.html" %}
-
-  <div class="ge-help-panel" id="whatifHelp">
-    <p class="mb-2"><strong>Cómo se calcula (y qué tan preciso es)</strong></p>
-    <ul class="mb-0" style="padding-left:1.1rem;">
-      <li>Parte del último mes disponible de estados financieros.</li>
-      <li>Aplica el crecimiento de cartera que usted indica (Factoraje / Leasing; Total pondera ambos).</li>
-      <li>Estima productos = cartera proyectada × tasa activa; costos = fondeo proyectado × tasa pasiva.</li>
-      <li>El fondeo se asume que crece ~80% de lo que crece la cartera.</li>
-      <li>Overhead parte del residual actual y crece con el % que usted pone.</li>
-      <li>Utilidad proyectada ≈ margen − overhead. Liquidez es una aproximación simple de AC/PC.</li>
-      <li><strong>No es un modelo contable completo</strong>: es un what-if gerencial rápido, útil para orientación, no para presupuesto oficial.</li>
-    </ul>
-  </div>
 
   <form method="post" class="row g-3 mt-1">
     {% csrf_token %}
@@ -161,14 +147,7 @@
       </div>
     </div>
   </form>
+
+  {% include "includes/report_methodology_footer.html" %}
 </div>
-{% endblock %}
-{% block extra_js %}
-<script>
-document.getElementById('whatifHelpBtn')?.addEventListener('click', function () {
-  const p = document.getElementById('whatifHelp');
-  const open = p.classList.toggle('open');
-  this.setAttribute('aria-expanded', open ? 'true' : 'false');
-});
-</script>
 {% endblock %}

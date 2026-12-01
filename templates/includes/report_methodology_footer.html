@@ -1,0 +1,13 @@
+{% if report_notes %}
+<details class="report-methodology-footer">
+  <summary>Notas metodológicas del reporte</summary>
+  <div class="report-methodology-body">
+    {% for note in report_notes %}
+    <article class="report-methodology-item">
+      <h4>{{ note.title }}</h4>
+      <p>{{ note.body }}</p>
+    </article>
+    {% endfor %}
+  </div>
+</details>
+{% endif %}

@@ -231,6 +231,14 @@ def tablero_puntos(request):
     footnote_registry.ref("weighted_corner")
     global_footnotes = footnote_registry.as_list()
 
+    from pgo.report_notes import pgo_tablero_report_notes
+
+    report_notes = pgo_tablero_report_notes(
+        global_footnotes=global_footnotes,
+        year=year,
+        scorecard_computed_at=scorecard_meta.computed_at,
+    )
+
     return render(
         request,
         "pgo/pgotableropuntos.html",
@@ -252,6 +260,7 @@ def tablero_puntos(request):
             "detail_rows": display_rows,
             "matrix_tables": matrix_tables,
             "global_footnotes": global_footnotes,
+            "report_notes": report_notes,
             "processed_months": processed_months,
             "show_help": show_help,
             "scorecard_computed_at": scorecard_meta.computed_at,

@@ -11,7 +11,12 @@
 
 ## Regla del incremento
 
-**2026 (corrección org):** enero–agosto el Δ PGC incluye préstamos bancarios en captaciones cuando hay snapshots. **Septiembre 2026:** Δ AP+PG más el **puente bancario julio→agosto** (préstamos de agosto no presentes en `Bancos_Fin_de_mes.xlsx`). **Octubre 2026 en adelante:** solo **Δ AP+PG**; los archivos `Capital_Bancos` sep/oct no alimentan el incremento.
+**Hasta agosto 2026 (inclusive):** el Δ PGC incluye préstamos bancarios en captaciones cuando hay snapshots (`banks_count_in_investment_growth` → verdadero).
+
+**Desde septiembre 2026 en adelante** (incluye años posteriores a 2026): los préstamos **no** entran en captaciones para el incremento (equivalente a asumir cero en bancos).
+
+- **Septiembre 2026 (excepción):** Δ AP+PG más el **puente bancario julio→agosto** (`_sep_2026_bank_bridge_usd`), para no perder el Δ bancario de agosto cuando faltaba snapshot en archivo histórico.
+- **Octubre 2026 en adelante:** solo **Δ AP+PG**; los archivos `Capital_Bancos` de meses sep+ no alimentan el incremento del score.
 
 **General (código `investment_net_growth_usd`):**
 

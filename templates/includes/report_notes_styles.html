@@ -1,0 +1,106 @@
+<style>
+  .wcg-report-head .report-info-pill {
+    flex-shrink: 0;
+    margin-left: 0.35rem;
+    align-self: center;
+  }
+  .report-info-pill {
+    position: relative;
+    display: inline-block;
+  }
+  .report-info-pill-btn {
+    list-style: none;
+    cursor: pointer;
+    padding: 0;
+    margin: 0;
+    border: none;
+    background: none;
+    line-height: 1;
+  }
+  .report-info-pill-btn::-webkit-details-marker { display: none; }
+  .report-info-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    border-radius: 50%;
+    border: 1.5px solid #64748b;
+    color: #475569;
+    font-size: 0.72rem;
+    font-weight: 700;
+    font-style: italic;
+    font-family: Georgia, "Times New Roman", serif;
+    background: #f8fafc;
+  }
+  .report-info-pill[open] .report-info-icon {
+    background: #0f766e;
+    border-color: #0f766e;
+    color: #fff;
+  }
+  .report-info-popover {
+    position: absolute;
+    z-index: 50;
+    top: calc(100% + 6px);
+    right: 0;
+    width: min(340px, 88vw);
+    padding: 12px 14px;
+    font-size: 0.82rem;
+    line-height: 1.45;
+    color: #1e293b;
+    background: #fff;
+    border: 1px solid #d9e2ec;
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+    text-align: left;
+    font-weight: 400;
+  }
+  .report-info-popover p { margin: 0 0 10px; }
+  .report-info-popover p:last-child { margin-bottom: 0; }
+  .report-info-popover strong { color: #0f3d56; display: block; margin-bottom: 3px; }
+  .report-methodology-footer {
+    margin-top: 1.5rem;
+    padding: 0;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: #f8fafc;
+    font-size: 0.86rem;
+  }
+  .report-methodology-footer > summary {
+    cursor: pointer;
+    padding: 10px 14px;
+    font-weight: 600;
+    color: #475569;
+    list-style: none;
+  }
+  .report-methodology-footer > summary::-webkit-details-marker { display: none; }
+  .report-methodology-footer > summary::before {
+    content: "ⓘ ";
+    font-style: normal;
+    color: #0f766e;
+  }
+  .report-methodology-body {
+    padding: 0 14px 14px;
+    border-top: 1px solid #e2e8f0;
+  }
+  .report-methodology-item {
+    padding: 10px 0;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .report-methodology-item:last-child { border-bottom: none; }
+  .report-methodology-item h4 {
+    margin: 0 0 6px;
+    font-size: 0.88rem;
+    color: #0f3d56;
+  }
+  .report-methodology-item p {
+    margin: 0;
+    line-height: 1.45;
+    color: #334155;
+  }
+  .ingresos-anual-block h3 .report-info-pill,
+  .ge-title-row .report-info-pill {
+    vertical-align: middle;
+    margin-left: 6px;
+  }
+</style>

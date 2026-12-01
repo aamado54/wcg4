@@ -2,13 +2,14 @@
 {% load l10n %}
 {% block title %}PGO — Tablero por puntos{% endblock %}
 {% block content %}
+{% include "includes/report_notes_styles.html" %}
 <div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2 mt-2">
-  <div class="wcg-report-head">
-    <h1 class="h4 fw-semibold mb-0">PGO — Tablero por puntos</h1>
+  <div class="wcg-report-head" style="flex:1;">
+    <div class="d-flex align-items-center flex-wrap gap-2">
+      <h1 class="h4 fw-semibold mb-0">PGO — Tablero por puntos</h1>
+      {% include "includes/report_info_btn.html" with info_label="Notas metodológicas del reporte" %}
+    </div>
     {% include "includes/module_mark.html" with module="pgo" %}
-    <p class="text-muted small mb-0">Plantillas Legal, Finanzas y Riesgos, Operaciones y Tecnología (ref. PGO 2026).
-      {% if scorecard_computed_at %}Puntajes calculados {{ scorecard_computed_at|date:"d/m/Y H:i" }}{% endif %}
-    </p>
   </div>
   <div class="d-flex gap-1 flex-wrap">
     <button type="button" class="btn btn-sm btn-outline-secondary" id="pgo-help-open">Ayuda</button>
@@ -83,19 +84,6 @@
     </div>
   </div>
 </form>
-
-{% if global_footnotes %}
-<div class="card border-0 shadow-sm mb-4">
-  <div class="card-header bg-white fw-semibold small">Estado de fuentes de datos ({{ year|unlocalize }})</div>
-  <div class="card-body small text-muted mb-0">
-    <ul class="mb-0 ps-3">
-      {% for fn in global_footnotes %}
-      <li class="mb-1"><span class="text-dark fw-semibold">n.{{ fn.num }}</span> — {{ fn.text }}</li>
-      {% endfor %}
-    </ul>
-  </div>
-</div>
-{% endif %}
 
 <h2 class="h6 fw-semibold mt-2 mb-2">Resumen {{ year|unlocalize }} — {{ resumen_subtitle }}</h2>
 <div class="row g-3 mb-4">
@@ -185,6 +173,8 @@
     </table>
   </div>
 </div>
+
+{% include "includes/report_methodology_footer.html" %}
 
 <div id="pgo-help-overlay" class="pgo-help-overlay{% if show_help %} show{% endif %}" aria-hidden="true">
   <div class="pgo-help-backdrop" id="pgo-help-backdrop"></div>

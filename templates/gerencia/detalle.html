@@ -3,10 +3,14 @@
 {% block title %}Detalle — Centro Gerencial{% endblock %}
 {% block extra_head %}{% include "gerencia/_styles.html" %}{% endblock %}
 {% block content %}
+{% include "includes/report_notes_styles.html" %}
 <div class="ge-wrap mx-auto mt-2 mb-4">
   <div class="mb-2">
     <div class="ge-kicker">Centro Gerencial · reportes secundarios</div>
-    <h1 class="ge-title">Detalle</h1>
+    <div class="d-flex align-items-center flex-wrap gap-2 ge-title-row">
+      <h1 class="ge-title mb-0">Detalle</h1>
+      {% include "includes/report_info_btn.html" %}
+    </div>
     <p class="ge-sub">Trimestral (RTrim), series mensuales de intermediación e índices. Consulta ocasional.</p>
   </div>
   {% include "gerencia/_nav.html" %}
@@ -100,5 +104,6 @@
     </div>
   </div>
   {% endif %}
+  {% include "includes/report_methodology_footer.html" %}
 </div>
 {% endblock %}

@@ -5,10 +5,14 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
 {% endblock %}
 {% block content %}
+{% include "includes/report_notes_styles.html" %}
 <div class="ge-wrap mx-auto mt-2 mb-4">
   <div class="mb-2">
     <div class="ge-kicker">Centro Gerencial · fondeo y activos</div>
-    <h1 class="ge-title">Estructura y endeudamiento</h1>
+    <div class="d-flex align-items-center flex-wrap gap-2 ge-title-row">
+      <h1 class="ge-title mb-0">Estructura y endeudamiento</h1>
+      {% include "includes/report_info_btn.html" %}
+    </div>
     <p class="ge-sub">Perfil de pasivos, patrimonio, activos y deuda gerencial (pasivo + preferentes est.).</p>
   </div>
   {% include "gerencia/_nav.html" %}
@@ -22,19 +26,10 @@
       <a href="?bu={{ bu }}&amp;vista=contable" class="{% if vista == 'contable' %}active{% endif %}">Vista contable</a>
       <a href="?bu={{ bu }}&amp;vista=gerencial" class="{% if vista == 'gerencial' %}active{% endif %}">Vista gerencial</a>
     </div>
-    {% if strict_gerencial %}<span class="ge-strict-note">Estricta ON · preferentes en pasivo a 1 año</span>{% endif %}
   </div>
   {% if board.status != "ok" %}
   <div class="ge-panel"><div class="ge-panel-b text-muted">Sin datos.</div></div>
   {% else %}
-  {% if board.story %}
-  <div class="mb-2">
-    <button type="button" class="btn btn-sm btn-outline-secondary" id="geEstNotesBtn" aria-expanded="false">Ver notas</button>
-    <div id="geEstNotes" class="ge-help-panel mt-2">
-      <div class="ge-story mb-0" style="margin:0;">{{ board.story }}</div>
-    </div>
-  </div>
-  {% endif %}
   <div class="row g-3 mb-3">
     {% for c in board.cards %}
     <div class="col-md">
@@ -52,20 +47,13 @@
     <div class="col-lg-4"><div class="ge-panel"><div class="ge-panel-h">Deuda gerencial / Pat.</div><div class="ge-panel-b"><div class="ge-chart"><canvas id="cDeuda"></canvas></div></div></div></div>
   </div>
   {% endif %}
+
+  {% include "includes/report_methodology_footer.html" %}
 </div>
 {% endblock %}
 {% block extra_js %}
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-  const notesBtn = document.getElementById('geEstNotesBtn');
-  const notesPanel = document.getElementById('geEstNotes');
-  if (notesBtn && notesPanel) {
-    notesBtn.addEventListener('click', function () {
-      const open = notesPanel.classList.toggle('open');
-      notesBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-      notesBtn.textContent = open ? 'Ocultar notas' : 'Ver notas';
-    });
-  }
   if (!window.Chart) return;
   const opt = { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { font: { size: 10 } } } } };
   const f = {{ chart_fondeo_json|safe }};

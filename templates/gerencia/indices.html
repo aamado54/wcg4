@@ -5,10 +5,14 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
 {% endblock %}
 {% block content %}
+{% include "includes/report_notes_styles.html" %}
 <div class="ge-wrap mx-auto mt-2 mb-4">
   <div class="mb-2">
     <div class="ge-kicker">Centro Gerencial · catálogo</div>
-    <h1 class="ge-title">Índices estratégicos</h1>
+    <div class="d-flex align-items-center flex-wrap gap-2 ge-title-row">
+      <h1 class="ge-title mb-0">Índices estratégicos</h1>
+      {% include "includes/report_info_btn.html" %}
+    </div>
     <p class="ge-sub">Tabla con significación + chart. Solo los ratios que aplican al negocio de intermediación.</p>
   </div>
   {% include "gerencia/_nav.html" %}
@@ -22,7 +26,6 @@
       <a href="?bu={{ bu }}&amp;vista=contable" class="{% if vista == 'contable' %}active{% endif %}">Vista contable</a>
       <a href="?bu={{ bu }}&amp;vista=gerencial" class="{% if vista == 'gerencial' %}active{% endif %}">Vista gerencial</a>
     </div>
-    {% if strict_gerencial %}<span class="ge-strict-note">Estricta ON · preferentes en pasivo a 1 año</span>{% endif %}
   </div>
   {% if board.status != "ok" %}
   <div class="ge-panel"><div class="ge-panel-b text-muted">Sin datos.</div></div>
@@ -59,6 +62,8 @@
     <div class="ge-panel-b"><div class="ge-chart"><canvas id="geIdxChart"></canvas></div></div>
   </div>
   {% endif %}
+
+  {% include "includes/report_methodology_footer.html" %}
 </div>
 {% endblock %}
 {% block extra_js %}
