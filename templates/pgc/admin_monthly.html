@@ -184,29 +184,53 @@
                 {% endif %}
             </div>
 
-            <div class="adm-side-card">
-                <h4>Recordatorios</h4>
-                <div class="adm-reminder">Verifique el período activo antes de subir archivos.</div>
-                <div class="adm-reminder">Confirme que el archivo corresponde al bloque seleccionado.</div>
-                <div class="adm-reminder">Revise alias UNE nuevos antes de confiar en el score.</div>
-                <div class="adm-reminder">Tras cargar datos, use el botón de recálculo (amarillo si hay pendientes), o active <strong>Auto-recalcular</strong>.</div>
-            </div>
-
-            <div class="adm-side-card">
-                <h4>Bitácora reciente</h4>
-                {% for entry in recent_log %}
-                <div class="adm-log-item">
-                    <strong>{{ entry.title }}</strong><br>{{ entry.detail }}
-                    <br><span class="muted">{{ entry.at|date:"d/m/Y H:i" }}{% if entry.user %} · {{ entry.user }}{% endif %}</span>
-                </div>
-                {% empty %}
-                <p class="muted">Sin actividad.</p>
-                {% endfor %}
-                <a href="{% url 'pgc:admin_monthly_log' %}?year={{ year|unlocalize }}&month={{ month }}"
-                   class="adm-btn adm-btn-ghost" style="margin-top:10px; width:100%; text-align:center;">Ver bitácora completa</a>
-            </div>
         </div>
     </div>
+
+    <section class="adm-monthly-foot" aria-label="Recordatorios y bitácora">
+        <div class="adm-foot-card">
+            <h4>Recordatorios</h4>
+            <ul class="adm-reminder-grid">
+                <li class="adm-reminder-tile">Verifique el período activo antes de subir archivos.</li>
+                <li class="adm-reminder-tile">Confirme que el archivo corresponde al bloque seleccionado.</li>
+                <li class="adm-reminder-tile">Revise alias UNE nuevos antes de confiar en el score.</li>
+                <li class="adm-reminder-tile">Tras cargar datos, use el botón de recálculo (amarillo si hay pendientes), o active <strong>Auto-recalcular</strong>.</li>
+            </ul>
+        </div>
+        <div class="adm-foot-card">
+            <div class="adm-foot-card-head">
+                <h4>Bitácora reciente</h4>
+                <a href="{% url 'pgc:admin_monthly_log' %}?year={{ year|unlocalize }}&month={{ month }}"
+                   class="adm-btn adm-btn-ghost adm-btn-sm">Ver bitácora completa</a>
+            </div>
+            {% if recent_log %}
+            <div class="adm-scroll">
+                <table class="adm-log-table">
+                    <thead>
+                        <tr>
+                            <th class="adm-log-col-when">Cuándo</th>
+                            <th class="adm-log-col-what">Qué</th>
+                            <th class="adm-log-col-detail">Detalle</th>
+                            <th class="adm-log-col-who">Quién</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for entry in recent_log %}
+                        <tr>
+                            <td class="adm-log-col-when">{{ entry.at|date:"d/m/Y H:i" }}</td>
+                            <td class="adm-log-col-what"><strong>{{ entry.title }}</strong></td>
+                            <td class="adm-log-col-detail">{{ entry.detail }}</td>
+                            <td class="adm-log-col-who">{% if entry.user %}{{ entry.user }}{% else %}—{% endif %}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="muted" style="margin:0;">Sin actividad.</p>
+            {% endif %}
+        </div>
+    </section>
 </div>
 
 <script>

@@ -574,6 +574,80 @@
 
     .adm-reminder:last-child { border-bottom: none; }
 
+    .adm-monthly-foot {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+        gap: 18px;
+        margin-top: 4px;
+        align-items: start;
+    }
+    @media (max-width: 900px) {
+        .adm-monthly-foot { grid-template-columns: 1fr; }
+    }
+    .adm-foot-card {
+        background: var(--adm-card);
+        border: 1px solid var(--adm-border);
+        border-radius: 12px;
+        padding: 18px 20px;
+    }
+    .adm-foot-card h4 {
+        margin: 0 0 12px;
+        font-size: 0.92rem;
+        color: var(--adm-primary);
+    }
+    .adm-foot-card-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 12px;
+    }
+    .adm-foot-card-head h4 { margin: 0; }
+    .adm-reminder-grid {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 10px;
+    }
+    .adm-reminder-tile {
+        margin: 0;
+        padding: 10px 12px;
+        font-size: 0.85rem;
+        line-height: 1.45;
+        color: #475569;
+        background: var(--adm-bg-soft);
+        border: 1px solid #edf2f7;
+        border-radius: 8px;
+    }
+    .adm-log-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.84rem;
+    }
+    .adm-log-table th,
+    .adm-log-table td {
+        padding: 8px 10px;
+        border-bottom: 1px solid #edf2f7;
+        text-align: left;
+        vertical-align: top;
+    }
+    .adm-log-table th {
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: var(--adm-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        background: var(--adm-bg-soft);
+    }
+    .adm-log-table tbody tr:last-child td { border-bottom: none; }
+    .adm-log-col-when { white-space: nowrap; width: 1%; }
+    .adm-log-col-who { white-space: nowrap; width: 1%; }
+    .adm-log-col-what { width: 16%; min-width: 7rem; }
+    .adm-log-col-detail { color: #475569; line-height: 1.4; }
+
     .adm-upload-row {
         display: flex;
         flex-wrap: wrap;
