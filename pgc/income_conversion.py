@@ -9,6 +9,7 @@ from django.db import transaction
 from core.money_precision import (
     INGRESOS_MILES_STORE_PLACES,
     LEGACY_INGRESOS_MILES_TOLERANCE,
+    MONEY_DECIMAL_PLACES,
 )
 from core.models import MetricDefinition
 from pgc.models import AdminManualEditLog, MonthlyExchangeRate, MonthlyMetricResult
@@ -151,6 +152,9 @@ def ingresos_has_gtq_over_fx_source_with_correct_miles(
     return True
 
 
+INGRESOS_CAPTURE_MIN_DECIMALS = 3
+
+
 def format_currency_display(
     value: Decimal | None, *, max_decimal_places: int = 3
 ) -> str:
@@ -162,8 +166,24 @@ def format_currency_display(
     return format_wcg_amount(value, max_decimal_places=max_decimal_places)
 
 
+def format_capture_amount(value: Decimal | None) -> str:
+    """
+    Matriz captura ingresos (F/L/Insurance): mín. 3 decimales;
+    ceros finales solo después del 3.er decimal; hasta precisión de almacenamiento.
+    """
+    from core.number_format import format_wcg_amount
+
+    if value is None:
+        return ""
+    return format_wcg_amount(
+        value,
+        max_decimal_places=MONEY_DECIMAL_PLACES,
+        min_decimal_places=INGRESOS_CAPTURE_MIN_DECIMALS,
+    )
+
+
 def format_usd_3(value: Decimal | None) -> str:
-    return format_currency_display(value, max_decimal_places=3)
+    return format_capture_amount(value)
 
 
 def evaluate_result_achievement(

@@ -139,6 +139,18 @@
           color: var(--wcg-muted);
           font-weight: 600;
         }
+        /* Centro de operaciones: anclas tipo pestaña no heredan link azul de Bootstrap */
+        .adm-ops-shell a.adm-ops-section,
+        .adm-ops-shell a.adm-ops-subsection-link,
+        .adm .adm-tabs a,
+        .adm .adm-nav a {
+          text-decoration: none;
+        }
+        .adm-ops-shell a.adm-ops-section:not(.active),
+        .adm-ops-shell a.adm-ops-subsection-link:not(.active) {
+          color: #0f3d56 !important;
+        }
+
         main { flex: 1; padding: 1.75rem 0 3rem; }
         .card, .card-module {
           background: var(--wcg-surface);

@@ -4,6 +4,7 @@ Matriz anual de ingresos reales: 12 meses × 4 UNEs + TC editable.
 
 from __future__ import annotations
 
+from datetime import datetime
 from decimal import Decimal
 
 from django.db import transaction
@@ -14,6 +15,7 @@ from pgc.admin_manual import log_manual_edit, save_fx
 from pgc.admin_utils import parse_decimal_or_none
 from pgc.income_conversion import (
     apply_result_achievement,
+    format_capture_amount,
     format_currency_display,
     format_usd_3,
     get_fx_rate,
@@ -39,6 +41,51 @@ from pgc.models import (
     MonthlyMetricResult,
     PGCPlan,
 )
+
+def _is_future_operational_month(year: int, month: int, *, now: datetime | None = None) -> bool:
+    now = now or datetime.now()
+    return year > now.year or (year == now.year and month > now.month)
+
+
+def _month_has_fl_insurance_ingresos(
+    month: int,
+    unes: list[UNE],
+    investment_une_id: int | None,
+    results_map: dict[tuple[int, int], MonthlyMetricResult],
+) -> bool:
+    """Hay dato F/L/Seguros que en modo Q depende del TC del mes."""
+    for une in unes:
+        if investment_une_id is not None and une.id == investment_une_id:
+            continue
+        obj = results_map.get((month, une.id))
+        if obj is None:
+            continue
+        if getattr(obj, "measured_value", None) is not None:
+            return True
+        if getattr(obj, "source_value", None) is not None:
+            return True
+    return False
+
+
+def _should_warn_missing_fx_for_month(
+    year: int,
+    month: int,
+    *,
+    has_fx: bool,
+    currency: str,
+    unes: list[UNE],
+    investment_une_id: int | None,
+    results_map: dict[tuple[int, int], MonthlyMetricResult],
+    now: datetime | None = None,
+) -> bool:
+    if currency != MonthlyMetricResult.CURRENCY_GTQ or has_fx:
+        return False
+    if _is_future_operational_month(year, month, now=now):
+        return False
+    return _month_has_fl_insurance_ingresos(
+        month, unes, investment_une_id, results_map
+    )
+
 
 MONTH_LABELS = (
     (1, "Enero"),
@@ -206,6 +253,7 @@ def get_ingresos_year_context(year: int, capture_currency: str = "GTQ") -> dict:
     unes = _unes()
     metric = _ingresos_metric()
     investment_une = get_investment_une()
+    investment_une_id = investment_une.id if investment_une else None
 
     fx_by_month = {
         r.month: r
@@ -224,7 +272,15 @@ def get_ingresos_year_context(year: int, capture_currency: str = "GTQ") -> dict:
         fx_obj = fx_by_month.get(month)
         fx_value = fx_obj.usd_to_gtq if fx_obj else None
         has_fx = fx_value not in (None, Decimal("0"), 0)
-        if currency == MonthlyMetricResult.CURRENCY_GTQ and not has_fx:
+        if _should_warn_missing_fx_for_month(
+            year,
+            month,
+            has_fx=has_fx,
+            currency=currency,
+            unes=unes,
+            investment_une_id=investment_une_id,
+            results_map=results_map,
+        ):
             missing_fx_for_gtq.append(f"{year}-{month:02d}")
 
         cells = []
@@ -253,16 +309,19 @@ def get_ingresos_year_context(year: int, capture_currency: str = "GTQ") -> dict:
             else:
                 input_value = measured_usd
 
+            input_display = None
+            if input_value is not None and not is_investment:
+                input_display = format_capture_amount(input_value)
+            elif input_value is not None:
+                input_display = format_currency_display(input_value)
+
             cell = {
                 "une": une,
                 "obj": obj,
                 "is_investment": is_investment,
                 "input_raw": input_value,
-                "value": (
-                    format_currency_display(input_value)
-                    if input_value is not None
-                    else None
-                ),
+                "input_display": input_display,
+                "value": input_display,
                 "measured_usd": measured_usd,
                 "measured_usd_display": format_usd_3(measured_usd) if measured_usd is not None else None,
                 "source_currency": source_curr,

@@ -52,6 +52,21 @@ urlpatterns = [
         admin_views.admin_requirements_year,
         name="admin_requirements_year",
     ),
+    path(
+        "admin-hub/mensual/metas/",
+        admin_views.admin_targets_year,
+        name="admin_targets_year",
+    ),
+    path(
+        "admin-hub/mensual/resultados/",
+        admin_views.admin_results_year,
+        name="admin_results_year",
+    ),
+    path(
+        "admin-hub/mensual/importaciones/",
+        admin_views.admin_imports_year,
+        name="admin_imports_year",
+    ),
     path("admin-hub/mensual/bitacora/", admin_views.admin_monthly_log, name="admin_monthly_log"),
     path(
         "admin-hub/mensual/clientes-nuevos/",

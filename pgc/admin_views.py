@@ -63,6 +63,9 @@ from .admin_requirements_year import (
     get_requirements_year_context,
     save_requirements_year,
 )
+from .admin_targets_year import get_targets_year_context, save_targets_year
+from .admin_results_year import get_results_year_context, save_results_year
+from .admin_imports_year import get_imports_year_context, save_imports_year
 from .admin_recalc import (
     maybe_auto_recalc,
     run_smart_recalc_all,
@@ -74,6 +77,9 @@ from .admin_utils import (
     parse_period,
     redirect_admin_ingresos_year,
     redirect_admin_requirements_year,
+    redirect_admin_targets_year,
+    redirect_admin_results_year,
+    redirect_admin_imports_year,
     redirect_admin_manual,
     redirect_admin_monthly,
     redirect_admin_new_clients_browse,
@@ -436,9 +442,17 @@ def admin_monthly(request):
 @login_required
 @user_passes_test(can_access_ops)
 def admin_manual_edit(request):
+    from django.urls import reverse
+
+    from .admin_manual import MANUAL_TAB_YEAR_REDIRECTS
+
     period = parse_admin_period(request)
     year, month = period.year, period.month
-    tab = (request.GET.get("tab") or request.POST.get("tab") or "targets").strip()
+    tab = (request.GET.get("tab") or request.POST.get("tab") or "aliases").strip()
+
+    if request.method == "GET" and tab in MANUAL_TAB_YEAR_REDIRECTS:
+        url_name = MANUAL_TAB_YEAR_REDIRECTS[tab]
+        return redirect(f"{reverse(url_name)}?{period.querystring()}")
 
     if request.method == "POST":
         action = (request.POST.get("action") or "").strip()
@@ -677,6 +691,102 @@ def admin_requirements_year(request):
         "single_month_ops": False,
     }
     return render(request, "pgc/admin_requirements_year.html", context)
+
+
+@login_required
+@user_passes_test(can_access_ops)
+def admin_targets_year(request):
+    period = parse_admin_period(request)
+    year = period.year
+
+    if request.method == "POST":
+        action = (request.POST.get("action") or "").strip()
+        reason = (request.POST.get("reason") or "").strip()
+        if action == "save_targets_year":
+            try:
+                changes = save_targets_year(request.user, year, request.POST, reason)
+                if changes:
+                    messages.success(request, f"Se guardaron {changes} meta(s).")
+                    _trigger_auto_recalc(request, source="save_targets_year")
+                else:
+                    messages.info(request, "No hubo cambios que guardar.")
+            except ValueError as exc:
+                messages.error(request, str(exc))
+            except Exception as exc:
+                messages.error(request, f"Error al guardar: {exc}")
+            return redirect_admin_targets_year(period=period)
+
+    context = {
+        **admin_period_context(period),
+        **get_targets_year_context(year),
+        "supports_month_range": False,
+        "single_month_ops": False,
+    }
+    return render(request, "pgc/admin_targets_year.html", context)
+
+
+@login_required
+@user_passes_test(can_access_ops)
+def admin_results_year(request):
+    period = parse_admin_period(request)
+    year = period.year
+
+    if request.method == "POST":
+        action = (request.POST.get("action") or "").strip()
+        reason = (request.POST.get("reason") or "").strip()
+        if action == "save_results_year":
+            try:
+                changes = save_results_year(request.user, year, request.POST, reason)
+                if changes:
+                    messages.success(request, f"Se guardaron {changes} resultado(s).")
+                    _trigger_auto_recalc(request, source="save_results_year")
+                else:
+                    messages.info(request, "No hubo cambios que guardar.")
+            except ValueError as exc:
+                messages.error(request, str(exc))
+            except Exception as exc:
+                messages.error(request, f"Error al guardar: {exc}")
+            return redirect_admin_results_year(period=period)
+
+    context = {
+        **admin_period_context(period),
+        **get_results_year_context(year),
+        "supports_month_range": False,
+        "single_month_ops": False,
+    }
+    return render(request, "pgc/admin_results_year.html", context)
+
+
+@login_required
+@user_passes_test(can_access_ops)
+def admin_imports_year(request):
+    period = parse_admin_period(request)
+    year = period.year
+
+    if request.method == "POST":
+        action = (request.POST.get("action") or "").strip()
+        reason = (request.POST.get("reason") or "").strip()
+        if action == "save_imports_year":
+            try:
+                changes = save_imports_year(request.user, year, request.POST, reason)
+                if changes:
+                    messages.success(request, f"Se guardaron {changes} fila(s) importada(s).")
+                    _trigger_auto_recalc(request, source="save_imports_year")
+                else:
+                    messages.info(request, "No hubo cambios que guardar.")
+            except ValueError as exc:
+                messages.error(request, str(exc))
+            except Exception as exc:
+                messages.error(request, f"Error al guardar: {exc}")
+            return redirect_admin_imports_year(period=period)
+
+    context = {
+        **admin_period_context(period),
+        **get_imports_year_context(year),
+        "supports_month_range": False,
+        "single_month_ops": False,
+    }
+    return render(request, "pgc/admin_imports_year.html", context)
 
 
 @login_required

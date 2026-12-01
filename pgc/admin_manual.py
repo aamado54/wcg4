@@ -31,16 +31,19 @@ from pgc.income_conversion import (
     mark_ingresos_stale_for_fx_change,
 )
 
-# Orden = ruta financiera sugerida (TC → metas → captura → resto).
+# Pantallas anuales cubren metas, resultados, reqs, imports y TC (ingresos año).
 MANUAL_TABS = (
-    ("fx", "1 · Tipos de cambio"),
-    ("targets", "2 · Metas (USD)"),
-    ("results", "3 · Resultados"),
-    ("requirements", "4 · Requerimientos"),
-    ("imports", "Registros importados"),
     ("aliases", "Alias UNE"),
     ("notes", "Notas del período"),
 )
+
+MANUAL_TAB_YEAR_REDIRECTS = {
+    "fx": "pgc:admin_ingresos_year",
+    "targets": "pgc:admin_targets_year",
+    "results": "pgc:admin_results_year",
+    "requirements": "pgc:admin_requirements_year",
+    "imports": "pgc:admin_imports_year",
+}
 
 CRITICAL_ENTITY_TYPES = {
     AdminManualEditLog.ENTITY_RESULT,

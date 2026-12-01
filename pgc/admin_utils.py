@@ -275,6 +275,36 @@ def redirect_admin_requirements_year(
     return redirect(f"{reverse('pgc:admin_requirements_year')}?{p.querystring()}")
 
 
+def redirect_admin_targets_year(
+    year: int | AdminPeriod | None = None,
+    month: int | None = None,
+    *,
+    period: AdminPeriod | None = None,
+) -> redirect:
+    p = _as_period(year, month, period)
+    return redirect(f"{reverse('pgc:admin_targets_year')}?{p.querystring()}")
+
+
+def redirect_admin_results_year(
+    year: int | AdminPeriod | None = None,
+    month: int | None = None,
+    *,
+    period: AdminPeriod | None = None,
+) -> redirect:
+    p = _as_period(year, month, period)
+    return redirect(f"{reverse('pgc:admin_results_year')}?{p.querystring()}")
+
+
+def redirect_admin_imports_year(
+    year: int | AdminPeriod | None = None,
+    month: int | None = None,
+    *,
+    period: AdminPeriod | None = None,
+) -> redirect:
+    p = _as_period(year, month, period)
+    return redirect(f"{reverse('pgc:admin_imports_year')}?{p.querystring()}")
+
+
 def _as_period(
     year: int | AdminPeriod | None,
     month: int | None,

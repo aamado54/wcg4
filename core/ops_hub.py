@@ -50,14 +50,32 @@ PGC_WORKFLOW: tuple[OpsLink, ...] = (
         path_prefixes=("/admin-hub/mensual/ingresos",),
     ),
     OpsLink(
+        "targets_year",
+        "Metas (año)",
+        "pgc:admin_targets_year",
+        path_prefixes=("/admin-hub/mensual/metas",),
+    ),
+    OpsLink(
+        "results_year",
+        "Resultados (año)",
+        "pgc:admin_results_year",
+        path_prefixes=("/admin-hub/mensual/resultados",),
+    ),
+    OpsLink(
         "requirements_year",
         "Requerimientos",
         "pgc:admin_requirements_year",
         path_prefixes=("/admin-hub/mensual/requerimientos",),
     ),
     OpsLink(
+        "imports_year",
+        "Importaciones",
+        "pgc:admin_imports_year",
+        path_prefixes=("/admin-hub/mensual/importaciones",),
+    ),
+    OpsLink(
         "manual",
-        "Edición manual",
+        "Alias y notas",
         "pgc:admin_manual_edit",
         path_prefixes=("/admin-hub/mensual/edicion",),
     ),

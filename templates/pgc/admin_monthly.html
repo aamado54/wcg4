@@ -54,16 +54,18 @@
                 </ul>
 
                 {% if selected_block == "targets" %}
-                <p class="muted">Ajuste metas del plan en la pantalla de edición manual.</p>
-                <a href="{% url 'pgc:admin_manual_edit' %}?year={{ year|unlocalize }}&month={{ month }}&tab=targets"
-                   class="adm-btn adm-btn-primary">Editar metas del período</a>
+                <p class="muted">Ajuste metas del plan en la matriz anual (enero–diciembre).</p>
+                <a href="{% url 'pgc:admin_targets_year' %}?year={{ year|unlocalize }}&month_from={{ month_from|unlocalize }}&month_to={{ month_to|unlocalize }}&month={{ month|unlocalize }}"
+                   class="adm-btn adm-btn-primary">Metas (año completo)</a>
 
                 {% elif selected_block == "manual_requirements" %}
                 <p class="muted">Registre cumplimiento de respuesta a requerimientos por UNE y mes.</p>
                 <a href="{% url 'pgc:admin_requirements_year' %}?year={{ year|unlocalize }}&month_from={{ month_from|unlocalize }}&month_to={{ month_to|unlocalize }}&month={{ month|unlocalize }}"
                    class="adm-btn adm-btn-primary">Matriz anual de requerimientos</a>
-                <a href="{% url 'pgc:admin_manual_edit' %}?year={{ year|unlocalize }}&month_from={{ month_from|unlocalize }}&month_to={{ month_to|unlocalize }}&month={{ month|unlocalize }}&tab=requirements"
-                   class="adm-btn adm-btn-secondary">Edición manual (rango)</a>
+                <a href="{% url 'pgc:admin_results_year' %}?year={{ year|unlocalize }}&month_from={{ month_from|unlocalize }}&month_to={{ month_to|unlocalize }}&month={{ month|unlocalize }}"
+                   class="adm-btn adm-btn-secondary">Resultados (año)</a>
+                <a href="{% url 'pgc:admin_imports_year' %}?year={{ year|unlocalize }}&month_from={{ month_from|unlocalize }}&month_to={{ month_to|unlocalize }}&month={{ month|unlocalize }}"
+                   class="adm-btn adm-btn-secondary">Importaciones (año)</a>
 
                 {% elif selected_block == "review" %}
                 <p class="muted">Revise el tablero después de cargar y recalcular.</p>

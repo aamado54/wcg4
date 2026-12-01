@@ -1,4 +1,17 @@
 <style>
+    /* Tokens admin — :root para que funcionen fuera de .adm (p. ej. importaciones + Bootstrap). */
+    :root {
+        --adm-primary: #0f3d56;
+        --adm-accent: #0f766e;
+        --adm-card: #ffffff;
+        --adm-border: #d9e2ec;
+        --adm-muted: #64748b;
+        --adm-bg-soft: #f8fafc;
+        --adm-active-ink: #ffffff;
+        --adm-active-primary-bg: #0f3d56;
+        --adm-active-accent-bg: #0f766e;
+    }
+
     .adm {
         --adm-primary: #0f3d56;
         --adm-accent: #0f766e;
@@ -46,6 +59,10 @@
     .adm-period-status.closed { background: #e2e8f0; color: #334155; }
 
     .adm-ops-shell {
+        --adm-primary: #0f3d56;
+        --adm-accent: #0f766e;
+        --adm-border: #d9e2ec;
+        --adm-muted: #64748b;
         margin-bottom: 18px;
         padding: 12px 14px;
         background: #f8fafc;
@@ -78,12 +95,6 @@
         color: var(--adm-primary);
         border: 1px solid var(--adm-border);
         background: white;
-    }
-
-    .adm-ops-section.active {
-        background: var(--adm-primary);
-        color: white;
-        border-color: var(--adm-primary);
     }
 
     .adm-ops-toolbar { margin-left: auto; display: flex; align-items: center; gap: 8px; }
@@ -132,13 +143,12 @@
         text-decoration: none;
         font-size: 0.84rem;
         font-weight: 600;
-        color: var(--adm-primary);
+        color: var(--adm-primary, #0f3d56);
     }
-    .adm-ops-subsection-link.active {
-        background: var(--adm-accent);
-        color: white;
+    .adm-ops-subsection-link:hover {
+        color: var(--adm-primary, #0f3d56);
+        text-decoration: none;
     }
-
     .adm-help-cloud {
         position: relative;
         display: inline-block;
@@ -376,11 +386,6 @@
         background: white;
     }
 
-    .adm-nav a.active {
-        background: var(--adm-primary);
-        color: white;
-        border-color: var(--adm-primary);
-    }
 
     .adm-btn {
         padding: 9px 15px;
@@ -393,8 +398,16 @@
         display: inline-block;
     }
 
-    .adm-btn-primary { background: var(--adm-accent); color: white; }
-    .adm-btn-secondary { background: white; color: var(--adm-primary); border: 1px solid var(--adm-border); }
+    .adm-btn-primary {
+        background-color: var(--adm-accent, #0f766e);
+        color: var(--adm-active-ink, #fff) !important;
+        border: 1px solid var(--adm-accent, #0f766e);
+    }
+    .adm-btn-secondary {
+        background: #fff;
+        color: var(--adm-primary, #0f3d56) !important;
+        border: 1px solid var(--adm-border, #d9e2ec);
+    }
     .adm-btn-ghost { background: transparent; color: var(--adm-muted); border: 1px solid var(--adm-border); }
     .adm-btn-discard {
         background: #fff7ed;
@@ -684,11 +697,6 @@
         background: white;
     }
 
-    .adm-tabs a.active {
-        background: var(--adm-accent);
-        color: white;
-        border-color: var(--adm-accent);
-    }
 
     .adm-edit-grid {
         width: 100%;
@@ -1077,5 +1085,45 @@
     .adm-req-pts {
         margin-top: 2px;
         font-size: 0.75rem;
+    }
+
+    /*
+     * Estados activos del centro de operaciones: colores fijos + !important
+     * (Bootstrap en base_wcg hereda mal --adm-* y dejaba texto claro sobre fondo claro).
+     */
+    .adm-ops-shell a.adm-ops-section.active,
+    a.adm-ops-section.active,
+    .adm-ops-shell a.adm-ops-section.active:hover,
+    a.adm-ops-section.active:hover,
+    .adm-ops-shell a.adm-ops-section.active:focus,
+    a.adm-ops-section.active:focus,
+    .adm-nav a.active,
+    .adm-nav a.active:hover,
+    .adm-nav a.active:focus {
+        background-color: var(--adm-active-primary-bg) !important;
+        border-color: var(--adm-active-primary-bg) !important;
+        color: var(--adm-active-ink) !important;
+        text-decoration: none !important;
+    }
+
+    .adm-ops-shell a.adm-ops-subsection-link.active,
+    a.adm-ops-subsection-link.active,
+    .adm-ops-shell a.adm-ops-subsection-link.active:hover,
+    a.adm-ops-subsection-link.active:hover,
+    .adm-ops-shell a.adm-ops-subsection-link.active:focus,
+    a.adm-ops-subsection-link.active:focus,
+    .adm-tabs a.active,
+    .adm-tabs a.active:hover,
+    .adm-tabs a.active:focus {
+        background-color: var(--adm-active-accent-bg) !important;
+        border-color: var(--adm-active-accent-bg) !important;
+        color: var(--adm-active-ink) !important;
+        text-decoration: none !important;
+    }
+
+    .adm-ops-section:not(.active),
+    .adm-ops-subsection-link:not(.active),
+    .adm-tabs a:not(.active) {
+        color: var(--adm-primary, #0f3d56);
     }
 </style>

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% load l10n %}
+
+{% block title %}Metas (año) — Centro de operaciones{% endblock %}
+
+{% block content %}
+{% include "pgc/admin/_styles.html" %}
+
+<div class="adm">
+    {% include "pgc/admin/_ops_sections.html" %}
+
+    <div class="adm-header">
+        <div class="adm-header-top">
+            <div>
+                {% include "pgc/admin/_page_header.html" with ops_section="PGC · Cierre mensual" ops_page_title="Metas del plan (año completo)" ops_page_lead="Metas mensuales por UNE; celdas vacías no modifican al guardar." %}
+                <div class="adm-period-label">{{ year|unlocalize }}</div>
+                {% if not plan %}<p class="muted" style="color:#b45309;">No hay plan PGC para este año.</p>{% endif %}
+            </div>
+            {% include "pgc/admin/_period_select.html" %}
+        </div>
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="save_targets_year">
+        <input type="hidden" name="year" value="{{ year|unlocalize }}">
+        <input type="hidden" name="month" value="{{ month }}">
+        <input type="hidden" name="month_from" value="1">
+        <input type="hidden" name="month_to" value="12">
+
+        {% for table in metric_tables %}
+        <div class="adm-panel adm-year-metric-block">
+            <h3 style="margin-top:0;">
+                {{ table.metric.name }}
+                {% if table.metric.code == ingresos_code %}
+                <span class="adm-currency-tag">USD — miles US$</span>
+                {% endif %}
+            </h3>
+            <div class="adm-scroll">
+                <table class="adm-edit-grid adm-req-matrix adm-year-matrix">
+                    <thead>
+                        <tr>
+                            <th>UNE</th>
+                            {% for h in month_headers %}
+                            <th>{{ h.label }}<br><span class="muted">{{ h.code }}</span></th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in table.rows %}
+                        <tr>
+                            <td style="text-align:left; font-weight:600;">{{ row.une.name_es }}</td>
+                            {% for cell in row.cells %}
+                            <td>
+                                <input type="text"
+                                       inputmode="decimal"
+                                       class="adm-year-cell-input"
+                                       name="target_{{ row.une.id }}_{{ table.metric.id }}_{{ cell.month }}"
+                                       value="{% if cell.value is not None %}{{ cell.value|unlocalize }}{% endif %}">
+                            </td>
+                            {% endfor %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endfor %}
+
+        {% include "pgc/admin/_save_footer.html" with reason_required=False %}
+    </form>
+</div>
+{% endblock %}

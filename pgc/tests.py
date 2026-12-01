@@ -434,6 +434,31 @@ class IngresosYearGridTests(TestCase):
         audit_gtq = inv_gtq["investment_audit"]
         self.assertEqual(audit_gtq["growth_sub"], "Q ref (miles): 800")
 
+    def test_missing_fx_banner_only_with_fl_insurance_data(self):
+        from pgc.admin_ingresos_year import get_ingresos_year_context
+
+        ctx = get_ingresos_year_context(self.year, capture_currency="GTQ")
+        self.assertEqual(ctx["missing_fx_months"], [])
+
+        MonthlyMetricResult.objects.create(
+            plan=self.plan,
+            une=self.unes[0],
+            metric=self.metric,
+            year=self.year,
+            month=3,
+            measured_value=Decimal("10"),
+            source_currency=MonthlyMetricResult.CURRENCY_GTQ,
+            source_value=Decimal("78500"),
+        )
+        ctx2 = get_ingresos_year_context(self.year, capture_currency="GTQ")
+        self.assertEqual(ctx2["missing_fx_months"], ["2026-03"])
+
+        MonthlyExchangeRate.objects.create(
+            year=self.year, month=3, usd_to_gtq=Decimal("7.85")
+        )
+        ctx3 = get_ingresos_year_context(self.year, capture_currency="GTQ")
+        self.assertEqual(ctx3["missing_fx_months"], [])
+
     def test_year_grid_display_caps_currency_decimals(self):
         from pgc.admin_ingresos_year import get_ingresos_year_context
 
@@ -455,14 +480,27 @@ class IngresosYearGridTests(TestCase):
         row = next(r for r in ctx["month_rows"] if r["month"] == 2)
         self.assertEqual(row["fx_value"], "7.85")
         cell = row["cells"][0]
-        self.assertEqual(cell["value"], "970.123")
-        self.assertEqual(cell["measured_usd_display"], "123.457")
+        self.assertEqual(cell["value"], "970.123456")
+        self.assertEqual(cell["measured_usd_display"], "123.456789")
+        self.assertEqual(cell["input_display"], "970.123456")
 
     def test_wcg_amount_format(self):
         from core.number_format import format_wcg_amount
 
         self.assertEqual(format_wcg_amount(Decimal("1234.5000")), "1,234.5")
         self.assertEqual(format_wcg_amount(Decimal("1000")), "1,000")
+        self.assertEqual(
+            format_wcg_amount(Decimal("1.500000"), max_decimal_places=6, min_decimal_places=3),
+            "1.500",
+        )
+        self.assertEqual(
+            format_wcg_amount(Decimal("1.500100"), max_decimal_places=6, min_decimal_places=3),
+            "1.5001",
+        )
+        self.assertEqual(
+            format_wcg_amount(Decimal("1000"), max_decimal_places=6, min_decimal_places=3),
+            "1,000.000",
+        )
 
     def test_year_grid_usd_without_fx(self):
         from pgc.admin_ingresos_year import save_ingresos_year

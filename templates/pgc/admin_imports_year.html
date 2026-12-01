@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% load l10n %}
+
+{% block title %}Importaciones (año) — Centro de operaciones{% endblock %}
+
+{% block content %}
+{% include "pgc/admin/_styles.html" %}
+
+<div class="adm">
+    {% include "pgc/admin/_ops_sections.html" %}
+
+    <div class="adm-header">
+        <div class="adm-header-top">
+            <div>
+                {% include "pgc/admin/_page_header.html" with ops_section="PGC · Cierre mensual" ops_page_title="Registros importados (año completo)" ops_page_lead="Corrija filas de clientes nuevos y venta cruzada enero–diciembre." %}
+                <div class="adm-period-label">{{ year|unlocalize }}</div>
+            </div>
+            {% include "pgc/admin/_period_select.html" %}
+        </div>
+    </div>
+
+    <div class="adm-panel">
+        {% if truncated %}
+        <div class="adm-banner adm-banner-warn">
+            Se muestran hasta {{ row_limit|unlocalize }} filas por tipo; hay más en BD. Filtre por importación o use «Clientes (browse)».
+        </div>
+        {% endif %}
+        {% if pending_aliases %}
+        <p><strong>Alias UNE pendientes en el año:</strong>
+            {% for raw in pending_aliases %}<code style="margin-right:6px;">{{ raw }}</code>{% endfor %}
+            — <a href="{% url 'pgc:admin_manual_edit' %}?year={{ year|unlocalize }}&month={{ month }}&tab=aliases">Gestionar alias</a>
+        </p>
+        {% endif %}
+
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="save_imports_year">
+            <input type="hidden" name="year" value="{{ year|unlocalize }}">
+            <input type="hidden" name="month" value="{{ month }}">
+            <input type="hidden" name="month_from" value="1">
+            <input type="hidden" name="month_to" value="12">
+
+            <h4 style="font-size:0.92rem; margin-top:0;">Clientes nuevos</h4>
+            {% if new_client_rows %}
+            <div class="adm-scroll">
+                <table class="adm-edit-grid">
+                    <thead>
+                        <tr><th>Mes</th><th>Cliente</th><th>UNE</th><th>¿Cuenta?</th><th>Observaciones</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for row in new_client_rows %}
+                        <tr>
+                            <td class="muted">{{ row.month|stringformat:"02d" }}</td>
+                            <td>{{ row.client_name|default:row.operation_code }}</td>
+                            <td>{{ row.une.name_es }}</td>
+                            <td>
+                                <input type="checkbox" name="nc_{{ row.id }}_counts_as_new" value="1"
+                                       {% if row.counts_as_new %}checked{% endif %}>
+                            </td>
+                            <td>
+                                <input type="text" name="nc_{{ row.id }}_observations" value="{{ row.observations }}" style="max-width:200px;">
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="muted">Sin filas de clientes nuevos para {{ year|unlocalize }}.</p>
+            {% endif %}
+
+            <h4 style="font-size:0.92rem; margin-top:20px;">Venta cruzada</h4>
+            {% if cross_sale_rows %}
+            <div class="adm-scroll">
+                <table class="adm-edit-grid">
+                    <thead>
+                        <tr><th>Mes</th><th>Cliente</th><th>Origen</th><th>Destino</th><th>Raw origen</th><th>Raw destino</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for row in cross_sale_rows %}
+                        <tr>
+                            <td class="muted">{{ row.month|stringformat:"02d" }}</td>
+                            <td>{{ row.client_name|default:row.operation_code }}</td>
+                            <td>
+                                <select name="cs_{{ row.id }}_orig">
+                                    <option value="">—</option>
+                                    {% for une in unes %}
+                                    <option value="{{ une.id }}" {% if row.une_origin_id == une.id %}selected{% endif %}>{{ une.code }}</option>
+                                    {% endfor %}
+                                </select>
+                            </td>
+                            <td>
+                                <select name="cs_{{ row.id }}_dest">
+                                    <option value="">—</option>
+                                    {% for une in unes %}
+                                    <option value="{{ une.id }}" {% if row.une_destination_id == une.id %}selected{% endif %}>{{ une.code }}</option>
+                                    {% endfor %}
+                                </select>
+                            </td>
+                            <td class="muted">{{ row.raw_une_origin }}</td>
+                            <td class="muted">{{ row.raw_une_destination }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="muted">Sin filas de venta cruzada para {{ year|unlocalize }}.</p>
+            {% endif %}
+
+            {% include "pgc/admin/_save_footer.html" with reason_required=False %}
+        </form>
+    </div>
+</div>
+{% endblock %}
