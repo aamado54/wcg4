@@ -928,40 +928,38 @@ document.addEventListener("DOMContentLoaded", function () {
   // v25: intento con standoff/leyenda paper (insuficiente con meses a ~30°).
   // v28: meses horizontales (ene…dic); leyenda bajo el eje X (y negativo / yanchor top).
 
-  const EXPORT_SVG_VERSION = "v31-legend-nudge";
-  const EXPORT_YAXIS_DOMAIN_BOTTOM = 0.21;
-  const EXPORT_MONTH_ABBR = [
+  // Tipografía y layout: pgc/chart_export_spec.py (export_spec en chartPayload).
+  const exportSpec = chartPayload.export_spec || {};
+  const exportPlotly = exportSpec.plotly || {};
+  const exportColors = exportSpec.colors || {};
+  const EXPORT_SVG_VERSION = exportSpec.version || "v30-footer-legend";
+  const EXPORT_YAXIS_DOMAIN_BOTTOM = exportPlotly.yaxisDomainBottom ?? 0.21;
+  const EXPORT_MONTH_ABBR = exportSpec.monthAbbrEs || [
     "ene", "feb", "mar", "abr", "may", "jun",
     "jul", "ago", "sep", "oct", "nov", "dic",
   ];
   const EXPORT_SUBTITLE =
+    exportSpec.subtitle ||
     "Real vs meta por período. Cifras acumuladas dentro del rango.";
-  const EXPORT_WIDTH = 1920;
-  const EXPORT_HEIGHT = 1080;
-  const IMAGE_WIDTH = 1920;
-  const IMAGE_HEIGHT = 1080;
-  const EXPORT_AXIS_TITLE_SIZE = 48;
-  const EXPORT_TICK_SIZE = 40;
-  const EXPORT_LEGEND_SIZE = 48;
-  // Fracción paper (0=borde inferior): leyenda bajo meses; −¾ línea respecto a v30.
-  const EXPORT_LEGEND_PAPER_Y =
-    0.028 - (0.75 * EXPORT_LEGEND_SIZE) / IMAGE_HEIGHT;
-  const EXPORT_MARGIN_B = 172;
-  const EXPORT_TITLE_SIZE = 180;
-  const EXPORT_SUBTITLE_SIZE = 44;
-  // Chart 5: 16 / 12 / 12. v24: subtítulo −10, título −45 (yshift↓ = más cerca del plot).
-  const EXPORT_SUBTITLE_ABOVE_PLOT_PX = 6;
-  const EXPORT_TITLE_SUBTITLE_GAP_PX = 12;
-  const EXPORT_HEADER_TOP_PAD_PX = 12;
+  const EXPORT_WIDTH = exportSpec.width || 1920;
+  const EXPORT_HEIGHT = exportSpec.height || 1080;
+  const IMAGE_WIDTH = EXPORT_WIDTH;
+  const IMAGE_HEIGHT = EXPORT_HEIGHT;
+  const EXPORT_AXIS_TITLE_SIZE = exportPlotly.axisTitleSize ?? 48;
+  const EXPORT_TICK_SIZE = exportPlotly.tickSize ?? 40;
+  const EXPORT_LEGEND_SIZE = exportPlotly.legendSize ?? 48;
+  const EXPORT_LEGEND_PAPER_Y = exportPlotly.legendPaperY ?? 0.028;
+  const EXPORT_MARGIN_B = exportPlotly.marginB ?? 172;
+  const EXPORT_TITLE_SIZE = exportPlotly.titleSize ?? 180;
+  const EXPORT_SUBTITLE_SIZE = exportPlotly.subtitleSize ?? 44;
+  const EXPORT_SUBTITLE_ABOVE_PLOT_PX = exportPlotly.subtitleAbovePlotPx ?? 6;
+  const EXPORT_HEADER_TOP_PAD_PX = exportPlotly.headerTopPadPx ?? 12;
   const EXPORT_SUBTITLE_YSHIFT = EXPORT_SUBTITLE_ABOVE_PLOT_PX;
-  // Chart 5 TITLE_YSHIFT era 72; 72 − 45 = 27.
-  const EXPORT_TITLE_YSHIFT = 27;
+  const EXPORT_TITLE_YSHIFT = exportPlotly.titleYshift ?? 27;
   const EXPORT_MARGIN_T =
     EXPORT_HEADER_TOP_PAD_PX + EXPORT_TITLE_YSHIFT + EXPORT_TITLE_SIZE;
-  // v13: margen L = base 100 + ancho de «500».
-  // v14–v16: +3× ancho de un dígito («0»).
-  const EXPORT_MARGIN_L_BASE = 100;
-  const EXPORT_MARGIN_R = 80;
+  const EXPORT_MARGIN_L_BASE = exportPlotly.marginLBase ?? 100;
+  const EXPORT_MARGIN_R = exportPlotly.marginR ?? 80;
 
   function measureExportTextWidth(text, fontSize) {
     try {
@@ -984,9 +982,9 @@ document.addEventListener("DOMContentLoaded", function () {
   // v14–v16: leyenda baja adicional ≈ 3 × (mitad del ancho de un dígito).
   const EXPORT_LEGEND_NUDGE_PX = 1.5 * EXPORT_YAXIS_DIGIT_W;
   // Colores de marca (exactos). Real = azul navy de relleno; Meta = casi negro (línea).
-  const EXPORT_COLOR_TEXT = "#3D3F3F";
-  const EXPORT_COLOR_REAL = "#1D284A";
-  const EXPORT_COLOR_META = "#010202";
+  const EXPORT_COLOR_TEXT = exportColors.text || "#3D3F3F";
+  const EXPORT_COLOR_REAL = exportColors.real || "#1D284A";
+  const EXPORT_COLOR_META = exportColors.meta || "#010202";
 
   function exportMonthAbbrev(period) {
     const m = Number(period.month);

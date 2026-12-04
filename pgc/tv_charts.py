@@ -574,8 +574,11 @@ def admin_tv_charts(request):
             }
         )
 
+    from pgc.chart_ytd_periods import resolve_ytd_ingresos_export_periods
+
     live_slots = live_status()
     db_status = db_backup_status()
+    ytd_range = resolve_ytd_ingresos_export_periods()
     context = {
         **admin_period_context(period),
         "live_slots": live_slots,
@@ -583,5 +586,6 @@ def admin_tv_charts(request):
         "archive_sets": archive_sets,
         "tv_db_backup": db_status,
         "supports_month_range": False,
+        "tv_ytd_range": ytd_range,
     }
     return render(request, "pgc/admin_tv_charts.html", context)

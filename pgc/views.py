@@ -137,15 +137,10 @@ def set_pgc_mode(mode: str):
 
 
 def get_default_month_count(now=None):
-    """Meses incluidos por defecto: enero → mes inmediato anterior al actual."""
-    now = now or datetime.now()
-    count = now.month - 1
-    if count < 1:
-        # En enero no hay mes previo del año en curso; mostrar al menos 1.
-        count = 1
-    if count > MAX_MONTH_COUNT:
-        count = MAX_MONTH_COUNT
-    return count
+    """Meses por defecto: ene → último mes con ingresos medidos (no mes calendario)."""
+    from pgc.chart_ytd_periods import default_tablero_month_count
+
+    return default_tablero_month_count(now)
 
 
 def get_default_report_start(now=None):
@@ -740,23 +735,26 @@ def pgc_dashboard(request):
         mode=selected_mode,
     )
 
-    # Serie aparte para exportación SVG 4-charts: siempre enero → mes final del rango.
-    end_year, end_month = _period_range_end(
-        report_filter["start_year"],
-        report_filter["start_month"],
-        report_filter["month_count"],
-    )
-    ytd_periods = _build_ytd_period_range(end_year, end_month)
+    from pgc.chart_export_spec import export_spec_for_client
+    from pgc.chart_ytd_periods import resolve_ytd_ingresos_export_periods
+
+    chart_payload["export_spec"] = export_spec_for_client()
+
+    # Export / TV: rango por datos en BD (no solo filtro calendario del usuario).
+    ytd_range = resolve_ytd_ingresos_export_periods()
     ytd_payload = _build_dashboard_chart_payload(
-        periods=ytd_periods,
+        periods=ytd_range.periods,
         mode=selected_mode,
     )
     ingresos_ytd = (ytd_payload.get("metrics") or {}).get(
         MetricDefinition.CODE_INGRESOS, {}
     )
     chart_payload["export_ingresos"] = {
-        "end_year": end_year,
-        "end_month": end_month,
+        "end_year": ytd_range.end_year,
+        "end_month": ytd_range.end_month,
+        "month_count": ytd_range.month_count,
+        "range_label": ytd_range.range_label,
+        "range_note": ytd_range.description_es,
         "periods": ingresos_ytd.get("periods") or [],
         "y_axis": ingresos_ytd.get("y_axis") or "Cifras en miles de US$",
     }

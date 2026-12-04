@@ -52,9 +52,14 @@ def _parse_decimal(raw: str) -> Decimal:
 def _parse_tsv(path: Path) -> dict[str, dict[str, dict[int, Decimal]]]:
     """
     Retorna {UNE_CODE: {"CLIENTES_NUEVOS": {month: val}, "INGRESOS": {month: val}}}.
-    Insurance: sección única METAS INSURANCE (miles USD). Legacy: suma Personas+Empresas.
+    Insurance: sección única METAS INSURANCE (miles USD).
+    Legacy (solo TSV viejos): suma METAS INSURANCE PERSONAS + EMPRESAS.
     """
-    lines = [ln for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    lines = [
+        ln
+        for ln in path.read_text(encoding="utf-8").splitlines()
+        if ln.strip() and not ln.strip().startswith("#")
+    ]
     out: dict[str, dict[str, dict[int, Decimal]]] = {}
     insurance_parts: list[dict[str, dict[int, Decimal]]] = []
 

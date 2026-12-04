@@ -1,8 +1,7 @@
 """
 Generación server-side de wcg-g1..g4.png (misma lógica que Exportación 4 charts).
 
-Se refrescan cuando cambian ingresos/meta YTD, tras import/recalc, al servir /tv/* si
-hay desfase, y como máximo una vez por hora al abrir el tablero (sesión).
+Período YTD y tipografía: pgc.chart_ytd_periods + pgc.chart_export_spec.
 """
 
 from __future__ import annotations
@@ -19,7 +18,22 @@ from django.db import transaction
 from django.utils import timezone
 
 from core.models import MetricDefinition, SystemSetting
-from pgc.models import MonthlyMetricResult, PGCPlan
+from pgc.chart_export_spec import (
+    COLOR_META,
+    COLOR_REAL,
+    COLOR_TEXT,
+    EXPORT_SUBTITLE,
+    IMAGE_HEIGHT,
+    IMAGE_WIDTH,
+    Y_AXIS_DEFAULT,
+    matplotlib_style,
+    month_abbrev_es,
+)
+from pgc.chart_ytd_periods import (
+    cap_periods_to_last_ingresos_data,
+    resolve_ytd_ingresos_export_periods,
+)
+from pgc.models import MonthlyMetricResult, MonthlyTarget, PGCPlan
 from pgc.tv_charts import write_live_bytes
 
 logger = logging.getLogger(__name__)
@@ -27,55 +41,16 @@ logger = logging.getLogger(__name__)
 PGC_TV_CHARTS_FINGERPRINT_KEY = "pgc.tv_charts.ingresos_fingerprint"
 PGC_TV_CHARTS_GENERATED_AT_KEY = "pgc.tv_charts.generated_at"
 
-UNE_FACTORING = "FACTORING"
-UNE_LEASING = "LEASING"
-UNE_INSURANCE = "INSURANCE"
-
-EXPORT_SUBTITLE = (
-    "Real vs meta por período. Cifras acumuladas dentro del rango."
-)
-Y_AXIS_DEFAULT = "Cifras en miles de US$"
-
 TV_CHART_CONFIGS: tuple[dict, ...] = (
-    {"slot": 1, "title": "FACTORING", "une_codes": (UNE_FACTORING,)},
-    {"slot": 2, "title": "LEASING", "une_codes": (UNE_LEASING,)},
-    {"slot": 3, "title": "INSURANCE", "une_codes": (UNE_INSURANCE,)},
+    {"slot": 1, "title": "FACTORING", "une_codes": ("FACTORING",)},
+    {"slot": 2, "title": "LEASING", "une_codes": ("LEASING",)},
+    {"slot": 3, "title": "INSURANCE", "une_codes": ("INSURANCE",)},
     {
         "slot": 4,
         "title": "GRUPO",
-        "une_codes": (UNE_FACTORING, UNE_LEASING, UNE_INSURANCE),
+        "une_codes": ("FACTORING", "LEASING", "INSURANCE"),
     },
 )
-
-IMAGE_WIDTH = 1920
-IMAGE_HEIGHT = 1080
-# v25: misma separación leyenda / «Período» que export Plotly (dashboard.html).
-TV_LEGEND_FONT = 11
-TV_XLABEL_FONT = 12
-TV_FIG_LINE_FRAC = TV_LEGEND_FONT / IMAGE_HEIGHT
-COLOR_TEXT = "#3D3F3F"
-COLOR_REAL = "#1D284A"
-COLOR_META = "#010202"
-MONTH_ABBR_ES = (
-    "ene",
-    "feb",
-    "mar",
-    "abr",
-    "may",
-    "jun",
-    "jul",
-    "ago",
-    "sep",
-    "oct",
-    "nov",
-    "dic",
-)
-
-
-def month_abbrev_es(month: int) -> str:
-    if 1 <= month <= 12:
-        return MONTH_ABBR_ES[month - 1]
-    return str(month)
 
 _refresh_lock = threading.Lock()
 _refresh_scheduled = False
@@ -97,19 +72,8 @@ def _active_plan() -> PGCPlan | None:
 
 
 def get_tv_ytd_export_context(now: datetime | None = None) -> tuple[list[tuple[int, int]], str]:
-    """Enero → mes anterior al calendario (misma regla que tablero por defecto)."""
-    from pgc.views import (
-        _build_ytd_period_range,
-        _period_range_end,
-        get_default_month_count,
-        get_default_report_start,
-    )
-
-    start_year, start_month = get_default_report_start(now)
-    month_count = get_default_month_count(now)
-    end_year, end_month = _period_range_end(start_year, start_month, month_count)
-    periods = _build_ytd_period_range(end_year, end_month)
-    return periods, f"{end_year}-{end_month:02d}"
+    rng = resolve_ytd_ingresos_export_periods(now)
+    return rng.periods, rng.range_label
 
 
 def load_export_ingresos_periods(
@@ -176,7 +140,6 @@ def build_income_series(
 def compute_ingresos_fingerprint(
     periods: Sequence[tuple[int, int]] | None = None,
 ) -> str:
-    """Huella de datos INGRESOS YTD (real, meta, updated_at por UNE/mes)."""
     if periods is None:
         periods, _ = get_tv_ytd_export_context()
     if not periods:
@@ -190,11 +153,10 @@ def compute_ingresos_fingerprint(
         return "no-plan"
 
     h = hashlib.sha256()
-    period_q = None
     from pgc.views import _build_period_q
 
     period_q = _build_period_q(list(periods))
-    une_codes = (UNE_FACTORING, UNE_LEASING, UNE_INSURANCE)
+    une_codes = ("FACTORING", "LEASING", "INSURANCE")
 
     for row in (
         MonthlyMetricResult.objects.filter(
@@ -215,8 +177,6 @@ def compute_ingresos_fingerprint(
         )
     ):
         h.update(repr(row).encode("utf-8"))
-
-    from pgc.models import MonthlyTarget
 
     for row in (
         MonthlyTarget.objects.filter(plan=plan, metric=metric)
@@ -271,6 +231,7 @@ def render_chart_png(
     import matplotlib.pyplot as plt
     from matplotlib.ticker import FuncFormatter
 
+    style = matplotlib_style()
     dpi = 100
     fig_w = IMAGE_WIDTH / dpi
     fig_h = IMAGE_HEIGHT / dpi
@@ -290,17 +251,17 @@ def render_chart_png(
         x,
         list(target_y),
         color=COLOR_META,
-        linewidth=3,
+        linewidth=style.meta_line_width,
         linestyle=(0, (8, 6)),
         label="Meta",
         zorder=3,
     )
 
     ax.set_xticks(x)
-    ax.set_xticklabels(list(labels), fontsize=11, color=COLOR_TEXT)
-    ax.set_ylabel(y_axis, fontsize=12, color=COLOR_TEXT)
+    ax.set_xticklabels(list(labels), fontsize=style.tick_font, color=COLOR_TEXT)
+    ax.set_ylabel(y_axis, fontsize=style.axis_title_font, color=COLOR_TEXT)
     ax.set_xlabel("")
-    ax.tick_params(axis="y", labelsize=11, colors=COLOR_TEXT)
+    ax.tick_params(axis="y", labelsize=style.tick_font, colors=COLOR_TEXT)
     ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _p: f"{v:,.0f}"))
     ax.set_ylim(bottom=0)
     ax.grid(axis="y", color="#e2e8f0", linewidth=1, zorder=0)
@@ -309,17 +270,17 @@ def render_chart_png(
 
     fig.suptitle(
         title,
-        fontsize=22,
+        fontsize=style.title_font,
         fontweight="bold",
         color=COLOR_TEXT,
-        y=0.96,
+        y=0.94,
     )
     fig.text(
         0.5,
-        0.915,
+        0.885,
         EXPORT_SUBTITLE,
         ha="center",
-        fontsize=11,
+        fontsize=style.subtitle_font,
         color=COLOR_TEXT,
     )
     leg_handles, leg_labels = ax.get_legend_handles_labels()
@@ -327,12 +288,17 @@ def render_chart_png(
         leg_handles,
         leg_labels,
         loc="lower center",
-        bbox_to_anchor=(0.5, 0.028 - (0.75 * TV_LEGEND_FONT) / IMAGE_HEIGHT),
+        bbox_to_anchor=(0.5, style.legend_paper_y),
         ncol=2,
         frameon=False,
-        fontsize=TV_LEGEND_FONT,
+        fontsize=style.legend_font,
     )
-    fig.subplots_adjust(left=0.08, right=0.98, top=0.88, bottom=0.16)
+    fig.subplots_adjust(
+        left=0.08,
+        right=0.98,
+        top=style.subplot_top,
+        bottom=style.subplot_bottom,
+    )
 
     buf = io.BytesIO()
     fig.savefig(buf, format="png", facecolor="white", edgecolor="none")
@@ -341,10 +307,8 @@ def render_chart_png(
 
 
 def regenerate_tv_live_charts(*, force: bool = False) -> dict:
-    """
-    Escribe wcg-g1..g4.png en live/ + Postgres si la huella cambió o force=True.
-    """
-    periods, range_label = get_tv_ytd_export_context()
+    ytd = resolve_ytd_ingresos_export_periods()
+    periods = ytd.periods
     fingerprint = compute_ingresos_fingerprint(periods)
     if not force and fingerprint == _stored_fingerprint():
         return {"ran": False, "reason": "up_to_date", "fingerprint": fingerprint}
@@ -373,16 +337,19 @@ def regenerate_tv_live_charts(*, force: bool = False) -> dict:
         _persist_generation_meta(fingerprint)
 
     logger.info(
-        "TV charts regenerated (%s, range=%s, files=%s)",
+        "TV charts regenerated (%s, range=%s, months=%s, files=%s)",
         fingerprint[:12],
-        range_label,
+        ytd.range_label,
+        ytd.month_count,
         written,
     )
     return {
         "ran": True,
         "fingerprint": fingerprint,
         "files": written,
-        "range": range_label,
+        "range": ytd.range_label,
+        "month_count": ytd.month_count,
+        "range_note": ytd.description_es,
     }
 
 
@@ -400,7 +367,6 @@ def charts_need_refresh() -> bool:
 
 
 def ensure_tv_live_charts_current(*, force: bool = False) -> None:
-    """Regenera si los vivos no coinciden con ingresos en BD."""
     try:
         if force or charts_need_refresh():
             regenerate_tv_live_charts(force=force)
@@ -409,7 +375,6 @@ def ensure_tv_live_charts_current(*, force: bool = False) -> None:
 
 
 def schedule_tv_charts_refresh(*, reason: str = "") -> None:
-    """Una sola corrida por ola de commits (import / recalc)."""
     global _refresh_scheduled
 
     def _run() -> None:
@@ -432,4 +397,3 @@ def schedule_tv_charts_refresh(*, reason: str = "") -> None:
 
     if reason:
         logger.debug("TV charts refresh scheduled (%s)", reason)
-

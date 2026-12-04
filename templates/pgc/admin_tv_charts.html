@@ -89,6 +89,10 @@
       Además se guardan en <strong>Postgres</strong> (respaldo): si Railway vacía el disco,
       las TV se rehidratan solas desde la base.
       Directorio servidor: <code>media/tv/</code> (archive + live).
+      {% if tv_ytd_range %}
+      Rango automático (ingresos YTD): <strong>{{ tv_ytd_range.month_count }} meses</strong>
+      ({{ tv_ytd_range.range_label }}) — {{ tv_ytd_range.description_es }}
+      {% endif %}
       {% if tv_db_backup.available %}
       Respaldo DB ahora:
       <strong>{{ tv_db_backup.count }}/8</strong>

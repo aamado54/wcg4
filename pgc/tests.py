@@ -1264,7 +1264,17 @@ class ImportPgcMetasTests(TestCase):
             year=self.year,
             month=8,
         )
-        self.assertEqual(aug_cli.target_value, Decimal("12"))
+        self.assertEqual(aug_cli.target_value, Decimal("3"))
+        expected_ins_cli = [1, 2, 3, 5, 3, 4, 6, 3, 4, 6, 3, 4]
+        for month, expected in enumerate(expected_ins_cli, start=1):
+            tgt = MonthlyTarget.objects.get(
+                plan=self.plan,
+                une=insurance,
+                metric=self.metric_cli,
+                year=self.year,
+                month=month,
+            )
+            self.assertEqual(tgt.target_value, Decimal(str(expected)))
 
         oct_ins_ing = MonthlyTarget.objects.get(
             plan=self.plan,
@@ -1615,6 +1625,71 @@ class PgcDashboardModeTests(TestCase):
 
 
 class TvChartsSeriesTests(TestCase):
+    def test_resolve_ytd_prefers_data_over_december_calendar(self):
+        from datetime import datetime
+
+        from pgc.chart_ytd_periods import resolve_ytd_ingresos_export_periods
+
+        year = 2026
+        plan = PGCPlan.objects.create(year=year, name="TV YTD", is_active=True)
+        factoring = UNE.objects.create(
+            code=UNE.CODE_FACTORING,
+            name="F",
+            name_es="F",
+            sort_order=1,
+        )
+        metric = MetricDefinition.objects.get_or_create(
+            code=MetricDefinition.CODE_INGRESOS,
+            defaults={"name": "Ingresos"},
+        )[0]
+        for month in range(1, 11):
+            MonthlyMetricResult.objects.create(
+                plan=plan,
+                une=factoring,
+                metric=metric,
+                year=year,
+                month=month,
+                measured_value=Decimal("1"),
+                target_value=Decimal("2"),
+            )
+        dec = datetime(2026, 12, 15)
+        rng = resolve_ytd_ingresos_export_periods(now=dec)
+        self.assertEqual(rng.month_count, 10)
+        self.assertEqual(rng.end_month, 10)
+        self.assertEqual(rng.data_end_month, 10)
+        self.assertEqual(rng.periods[-1], (year, 10))
+
+    def test_cap_ytd_periods_stops_at_last_ingresos_month(self):
+        from pgc.chart_ytd_periods import cap_periods_to_last_ingresos_data
+
+        year = 2026
+        plan = PGCPlan.objects.create(year=year, name="TV cap")
+        factoring = UNE.objects.create(
+            code=UNE.CODE_FACTORING,
+            name="F",
+            name_es="F",
+            sort_order=1,
+        )
+        metric = MetricDefinition.objects.get_or_create(
+            code=MetricDefinition.CODE_INGRESOS,
+            defaults={"name": "Ingresos"},
+        )[0]
+        for month in (9, 10):
+            MonthlyMetricResult.objects.create(
+                plan=plan,
+                une=factoring,
+                metric=metric,
+                year=year,
+                month=month,
+                measured_value=Decimal("1"),
+                target_value=Decimal("2"),
+            )
+        PGCPlan.objects.filter(pk=plan.pk).update(is_active=True)
+        periods = [(year, m) for m in range(1, 11)]
+        capped = cap_periods_to_last_ingresos_data(periods)
+        self.assertEqual(len(capped), 10)
+        self.assertEqual(capped[-1], (year, 10))
+
     def test_accumulate_and_grupo_sum(self):
         from pgc.tv_charts_generate import (
             ExportPeriod,
@@ -1648,7 +1723,7 @@ class TvChartsSeriesTests(TestCase):
         labels, real_y, target_y = build_income_series(
             periods, ("FACTORING", "LEASING", "INSURANCE")
         )
-        self.assertEqual(labels, ["2026-01", "2026-02"])
+        self.assertEqual(labels, ["ene", "feb"])
         self.assertEqual(real_y, [4.5, 8.0])
         self.assertEqual(target_y, [7.0, 9.5])
 
