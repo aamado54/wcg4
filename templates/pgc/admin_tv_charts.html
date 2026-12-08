@@ -49,6 +49,17 @@
     align-items: center;
     justify-content: space-between;
   }
+  .tv-set-select {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    margin-right: 8px;
+  }
+  .tv-set-select input { width: 1rem; height: 1rem; cursor: pointer; }
+  .tv-file-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
   .tv-slot-label {
     display: flex;
     gap: 6px;
@@ -168,7 +179,7 @@
   <div class="adm-panel">
     <h3 style="margin-top:0;">Archivo (nombres con fecha/hora)</h3>
     <p class="muted" style="margin-top:0;">
-      Marque PNG y use <em>Copiar a TV</em> o <em>Borrar seleccionados</em>.
+      Marque cada <strong>fila (set g1–g4)</strong> y use <em>Copiar a TV</em> o <em>Borrar seleccionados</em>.
       Al activar un set, si existe el SVG hermano del mismo sello también se copia a
       <code>live/wcg-gN.svg</code>.
     </p>
@@ -185,9 +196,14 @@
       <input type="hidden" name="stamp" id="tv-stamp" value="">
 
       {% for aset in archive_sets %}
-      <div class="tv-set">
+      <div class="tv-set" data-set-index="{{ forloop.counter0 }}">
         <div class="tv-set-head">
-          <div>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+            <label class="tv-set-select" title="Seleccionar los 4 PNG de este sello">
+              <input type="checkbox" class="tv-set-checkbox" data-set-index="{{ forloop.counter0 }}"
+                     aria-label="Seleccionar set {{ aset.stamp }}">
+              <span>Seleccionar</span>
+            </label>
             <strong>Sello {{ aset.stamp }}</strong>
             {% if aset.complete %}
             <span class="adm-badge loaded">completo</span>
@@ -209,10 +225,11 @@
           {% for s in aset.slots %}
           <div>
             {% if s.file %}
-            <label class="tv-slot-label">
-              <input type="checkbox" name="files" value="{{ s.name }}">
-              g{{ s.slot }}
-            </label>
+            <input type="checkbox" name="files" value="{{ s.name }}"
+                   class="tv-file-input tv-set-file"
+                   data-set-index="{{ forloop.parentloop.counter0 }}"
+                   id="tv-file-{{ forloop.parentloop.counter0 }}-{{ s.slot }}">
+            <div class="tv-slot-label muted">g{{ s.slot }}</div>
             <img src="{{ s.preview_url }}" alt="{{ s.name }}">
             <div class="tv-ext-note">
               {% if s.svg_exists %}+ SVG hermano{% else %}sin SVG{% endif %}
@@ -243,4 +260,32 @@
     {% endif %}
   </div>
 </div>
+<script>
+(function () {
+  document.querySelectorAll(".tv-set-checkbox").forEach(function (master) {
+    master.addEventListener("change", function () {
+      var idx = master.getAttribute("data-set-index");
+      document.querySelectorAll('.tv-set-file[data-set-index="' + idx + '"]').forEach(function (f) {
+        f.checked = master.checked;
+      });
+    });
+  });
+  document.querySelectorAll(".tv-set-file").forEach(function (fileCb) {
+    fileCb.addEventListener("change", function () {
+      var idx = fileCb.getAttribute("data-set-index");
+      var group = document.querySelectorAll('.tv-set-file[data-set-index="' + idx + '"]');
+      var master = document.querySelector('.tv-set-checkbox[data-set-index="' + idx + '"]');
+      if (!master) return;
+      var all = true;
+      var any = false;
+      group.forEach(function (f) {
+        all = all && f.checked;
+        any = any || f.checked;
+      });
+      master.checked = all;
+      master.indeterminate = any && !all;
+    });
+  });
+})();
+</script>
 {% endblock %}
