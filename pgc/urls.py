@@ -89,6 +89,16 @@ urlpatterns = [
         tv_charts.tv_archive_png,
         name="tv_archive_png",
     ),
+    path(
+        "admin-hub/tv-charts/preview/archivo/<path:name>",
+        tv_charts.tv_archive_preview,
+        name="tv_archive_preview",
+    ),
+    path(
+        "admin-hub/tv-charts/preview/live/<int:slot>",
+        tv_charts.tv_live_preview,
+        name="tv_live_preview",
+    ),
     path("tv/<str:name>", tv_charts.tv_live_png, name="tv_live_png"),
     path(
         "admin-hub/run-recalc-pgc",

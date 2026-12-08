@@ -100,6 +100,7 @@
       Además se guardan en <strong>Postgres</strong> (respaldo): si Railway vacía el disco,
       las TV se rehidratan solas desde la base.
       Directorio servidor: <code>media/tv/</code> (archive + live).
+      Las miniaturas de esta página son <strong>PNG reducido</strong> (más rápido); las TVs usan PNG/SVG completo en <code>/tv/</code>.
       {% if tv_ytd_range %}
       Rango automático (ingresos YTD): <strong>{{ tv_ytd_range.month_count }} meses</strong>
       ({{ tv_ytd_range.range_label }}) — {{ tv_ytd_range.description_es }}
@@ -150,7 +151,8 @@
       <div class="tv-card">
         <strong>{{ slot.png.name }}</strong>
         {% if slot.png.exists %}
-        <img src="{{ slot.png.url }}?v={{ slot.png.size }}" alt="{{ slot.png.name }}">
+        <img src="{% url 'pgc:tv_live_preview' slot=slot.slot %}?v={{ slot.png.size }}"
+             alt="{{ slot.png.name }}" loading="eager" decoding="async">
         {% else %}
         <div class="tv-missing">Sin PNG</div>
         {% endif %}
@@ -230,7 +232,7 @@
                    data-set-index="{{ forloop.parentloop.counter0 }}"
                    id="tv-file-{{ forloop.parentloop.counter0 }}-{{ s.slot }}">
             <div class="tv-slot-label muted">g{{ s.slot }}</div>
-            <img src="{{ s.preview_url }}" alt="{{ s.name }}">
+            <img src="{{ s.preview_url }}" alt="{{ s.name }}" loading="lazy" decoding="async">
             <div class="tv-ext-note">
               {% if s.svg_exists %}+ SVG hermano{% else %}sin SVG{% endif %}
             </div>

@@ -38,6 +38,8 @@ logger = logging.getLogger(__name__)
 
 LIVE_SLOT_COUNT = 4
 LIVE_EXTS = ("png", "svg")
+# Miniaturas admin (JPEG): mucho más livianas que PNG 1920×1080 en pantalla.
+ADMIN_PREVIEW_MAX_WIDTH = 560
 LIVE_NAMES = {
     ext: {n: f"wcg-g{n}.{ext}" for n in range(1, LIVE_SLOT_COUNT + 1)}
     for ext in LIVE_EXTS
@@ -439,6 +441,45 @@ def tv_live_png(request, name: str):
     return response
 
 
+def _admin_preview_cache_path(source: Path) -> Path:
+    st = source.stat()
+    key = f"{source.name}-{st.st_mtime_ns}-{st.st_size}-w{ADMIN_PREVIEW_MAX_WIDTH}.jpg"
+    return tv_root() / ".preview" / key
+
+
+def _admin_png_preview_response(source: Path) -> HttpResponse:
+    """JPEG reducido para la UI admin; las TVs siguen usando PNG/SVG completos."""
+    if not source.is_file() or source.stat().st_size == 0:
+        raise Http404("Archivo no encontrado.")
+    cache = _admin_preview_cache_path(source)
+    if cache.is_file():
+        response = FileResponse(cache.open("rb"), content_type="image/jpeg")
+        response["Cache-Control"] = "private, max-age=86400"
+        return response
+    try:
+        from PIL import Image
+    except ImportError:
+        response = FileResponse(source.open("rb"), content_type="image/png")
+        response["Cache-Control"] = "private, max-age=300"
+        return response
+    import io
+
+    with Image.open(source) as im:
+        im = im.convert("RGB")
+        im.thumbnail(
+            (ADMIN_PREVIEW_MAX_WIDTH, ADMIN_PREVIEW_MAX_WIDTH),
+            Image.Resampling.LANCZOS,
+        )
+        buf = io.BytesIO()
+        im.save(buf, format="JPEG", quality=82, optimize=True)
+        data = buf.getvalue()
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    cache.write_bytes(data)
+    response = HttpResponse(data, content_type="image/jpeg")
+    response["Cache-Control"] = "private, max-age=86400"
+    return response
+
+
 @login_required
 @user_passes_test(_ops_user)
 @require_GET
@@ -451,6 +492,27 @@ def tv_archive_png(request, name: str):
     parsed = parse_archive_name(name)
     content_type = "image/svg+xml" if parsed and parsed[2] == "svg" else "image/png"
     return FileResponse(path.open("rb"), content_type=content_type)
+
+
+@login_required
+@user_passes_test(_ops_user)
+@require_GET
+def tv_archive_preview(request, name: str):
+    parsed = parse_archive_name(name)
+    if not parsed or parsed[2] != "png":
+        raise Http404("Solo vista previa PNG.")
+    return _admin_png_preview_response(archive_dir() / name)
+
+
+@login_required
+@user_passes_test(_ops_user)
+@require_GET
+def tv_live_preview(request, slot: int):
+    if slot not in range(1, LIVE_SLOT_COUNT + 1):
+        raise Http404("Slot inválido.")
+    if not ensure_live_on_disk(slot, "png"):
+        raise Http404("Sin PNG vivo.")
+    return _admin_png_preview_response(live_path(slot, "png"))
 
 
 @login_required
@@ -585,7 +647,7 @@ def admin_tv_charts(request):
                     "svg_name": svg_name if svg_exists else None,
                     "svg_exists": svg_exists,
                     "preview_url": (
-                        reverse("pgc:tv_archive_png", kwargs={"name": f.name})
+                        reverse("pgc:tv_archive_preview", kwargs={"name": f.name})
                         if f
                         else None
                     ),
