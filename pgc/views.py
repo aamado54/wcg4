@@ -16,7 +16,7 @@ from accounts.models import UserUNEPermission
 from core.models import MetricDefinition, UNE, SystemSetting
 
 from datetime import datetime
-from decimal import Decimal, ROUND_DOWN, InvalidOperation
+from decimal import Decimal, ROUND_DOWN, ROUND_FLOOR, InvalidOperation
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.core.management import call_command
@@ -1972,14 +1972,18 @@ def _build_ingresos_annual_tables(year, *, decimals: int = INGRESOS_DEFAULT_DECI
             income_meta.append(raw_income_meta)
 
         annual_income = sum((v or Decimal("0")) for v in income_meta)
-        pct_row = []
-        for v in income_meta:
-            if v is None or annual_income == 0:
-                pct_row.append(None)
-            else:
-                pct_row.append((Decimal(v) / annual_income * Decimal("100")).quantize(
-                    Decimal("1"), rounding=ROUND_DOWN
-                ))
+        is_investment_une = une.code in INVESTMENT_UNE_CODES_ANUAL
+        if not is_investment_une:
+            pct_row = []
+            for v in income_meta:
+                if v is None or annual_income == 0:
+                    pct_row.append(None)
+                else:
+                    pct_row.append(
+                        (Decimal(v) / annual_income * Decimal("100")).quantize(
+                            Decimal("1"), rounding=ROUND_DOWN
+                        )
+                    )
 
         now = datetime.now()
         ejecutado = []
@@ -2017,6 +2021,20 @@ def _build_ingresos_annual_tables(year, *, decimals: int = INGRESOS_DEFAULT_DECI
             ejecutado.append(real)
             cumple.append(achieved)
 
+        if is_investment_une:
+            pct_row = []
+            for month in range(12):
+                meta_v = income_meta[month]
+                real = ejecutado[month]
+                if meta_v is None or meta_v == 0 or real is None:
+                    pct_row.append(None)
+                else:
+                    pct_row.append(
+                        (real / meta_v * Decimal("100")).quantize(
+                            Decimal("1"), rounding=ROUND_FLOOR
+                        )
+                    )
+
         def _sum_or_none(values):
             present = [v for v in values if v is not None]
             if not present:
@@ -2026,6 +2044,18 @@ def _build_ingresos_annual_tables(year, *, decimals: int = INGRESOS_DEFAULT_DECI
         income_decimals = decimals
         if une.code in INVESTMENT_UNE_CODES_ANUAL:
             income_decimals = max(decimals, INGRESOS_INVESTMENT_MIN_DECIMALS)
+
+        income_total = _sum_or_none(income_meta)
+        ejecutado_total = _sum_or_none(ejecutado)
+        if is_investment_une:
+            if income_total and income_total != 0 and ejecutado_total is not None:
+                pct_total = (ejecutado_total / income_total * Decimal("100")).quantize(
+                    Decimal("1"), rounding=ROUND_DOWN
+                )
+            else:
+                pct_total = None
+        else:
+            pct_total = Decimal("100") if annual_income else None
 
         tables.append({
             "une": une,
@@ -2037,11 +2067,11 @@ def _build_ingresos_annual_tables(year, *, decimals: int = INGRESOS_DEFAULT_DECI
             "clients_meta": clients_meta,
             "clients_total": _sum_or_none(clients_meta),
             "income_meta": income_meta,
-            "income_total": _sum_or_none(income_meta),
+            "income_total": income_total,
             "pct_row": pct_row,
-            "pct_total": Decimal("100") if annual_income else None,
+            "pct_total": pct_total,
             "ejecutado": ejecutado,
-            "ejecutado_total": _sum_or_none(ejecutado),
+            "ejecutado_total": ejecutado_total,
             "cumple": cumple,
         })
 
