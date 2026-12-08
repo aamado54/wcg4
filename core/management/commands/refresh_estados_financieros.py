@@ -11,9 +11,9 @@ from tools.financiero.pipeline_integracion import default_paths, run_integracion
 
 class Command(BaseCommand):
     help = (
-        "Integra estados financieros WCG: archivos WC* en ~/download/eeff, "
-        "sustituye meses yyMM >= --override-from sobre merge-base, "
-        "regenera JSON y los dos Excel en ~/download/eeff/other."
+        "Integra estados financieros WCG: archivos WC* en data/eeff/source "
+        "(wcg4), sustituye meses yyMM >= --override-from sobre merge-base, "
+        "regenera JSON y Excel de revisión en data/eeff/output."
     )
 
     def add_arguments(self, parser):

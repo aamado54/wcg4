@@ -4,9 +4,8 @@ from pathlib import Path
 
 from django.conf import settings
 
-# Directorios donde se buscan archivos reales (en orden).
+# Archivos estáticos WCG (CRM, PGO ejemplos): solo bajo wcg4/data/wcg.
 WCG_DATA_DIRS = [
-    settings.BASE_DIR / "data" / "wcg",
     settings.BASE_DIR.parent / "data" / "wcg",
 ]
 
