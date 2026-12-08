@@ -148,3 +148,30 @@ class NewClientsRowParseTests(SimpleTestCase):
         self.assertEqual(rate_basis_for(None, "Factoraje"), "monthly")
         self.assertEqual(rate_basis_for(None, "inversiones"), "annual")
         self.assertEqual(row_get({"Cliente": '"MG RENTAL"'}, "Cliente"), "MG RENTAL")
+
+
+class ClientesCsvExcelishTests(SimpleTestCase):
+    def test_loose_comma_space_quote_parses_comma_in_cliente(self):
+        from imports.clientes_csv import dict_rows_from_clientes_csv, normalize_clientes_csv_text
+        from imports.client_rates import row_get
+        from pathlib import Path
+
+        raw = (
+            "AnioMes, Nit, Cliente, Operacion, ContratosPrevios,Moneda,Monto,Porcentaje, UNE,\n"
+            '2026/11, "112804772", "INMOBILIARIA MAUX, S.A.", "PG01261102", 15,"USD",100000,10,INVESTMENT - WC FACTORING\n'
+            '2026/11, "9209549-6", "CORPORACIÓN MOGORI, SOCIEDAD ANONIMA", "LEASBFIN100015", 6,"GTQ",812393.62,0.5,Leasing\n'
+        )
+        normalized = normalize_clientes_csv_text(raw)
+        self.assertIn(',"INMOBILIARIA MAUX, S.A."', normalized)
+
+        path = Path(__file__).resolve().parents[2] / "data" / "now" / "ClientesNuevos_2026-11.csv"
+        if path.is_file():
+            _, rows = dict_rows_from_clientes_csv(path)
+            by_line = {i: r for i, r in enumerate(rows, start=2)}
+            r5 = by_line[5]
+            r16 = by_line[16]
+            self.assertEqual(row_get(r5, "UNE"), "INVESTMENT - WC FACTORING")
+            self.assertEqual(row_get(r5, "Porcentaje"), "10")
+            self.assertIn("MAUX", row_get(r5, "Cliente"))
+            self.assertEqual(row_get(r16, "UNE"), "Leasing")
+            self.assertEqual(row_get(r16, "Porcentaje"), "0.5")

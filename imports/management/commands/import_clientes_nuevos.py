@@ -1,7 +1,5 @@
 # File: import_clientes_nuevos.py
 
-import csv
-
 from core.models import UNE, UNEAlias, MetricDefinition, Currency
 from core.services.une_resolve import resolve_une_from_text
 from decimal import Decimal
@@ -11,6 +9,7 @@ from imports.management.import_audit_mixin import ImportAuditCommandMixin
 from django.core.management import call_command
 from django.db import transaction
 from django.db.models import Q
+from imports.clientes_csv import dict_rows_from_clientes_csv
 from imports.client_rates import parse_rate, rate_basis_for, row_get
 from imports.currency_normalize import normalize_currency_code
 from imports.models import FileUpload, NewClientImportHeader, NewClientImportRow
@@ -119,24 +118,10 @@ class Command(ImportAuditCommandMixin, BaseCommand):
         currency_warnings: list[str] = []
         q_alias_count = 0
 
-        with path.open("r", encoding="utf-8-sig", newline="") as f:
-            sample = f.read(4096)
-            f.seek(0)
-            # Coma estándar primero (Sniffer rompe nombres con coma entre comillas).
-            try:
-                reader = csv.DictReader(f)
-                peek = next(iter(reader), None)
-                f.seek(0)
-                reader = csv.DictReader(f)
-                if peek is None or not row_get(peek, "AnioMes", "anio_mes"):
-                    raise ValueError("encabezado no reconocido con coma")
-            except (StopIteration, ValueError, csv.Error):
-                f.seek(0)
-                dialect = csv.Sniffer().sniff(sample, delimiters=[",", "\t", ";"])
-                reader = csv.DictReader(f, dialect=dialect)
+        _, reader = dict_rows_from_clientes_csv(path)
 
-            replaced_months: set[tuple[int, int]] = set()
-            for line_no, row in enumerate(reader, start=2):
+        replaced_months: set[tuple[int, int]] = set()
+        for line_no, row in enumerate(reader, start=2):
                 anio_mes = row_get(row, "AnioMes", "anio_mes", "periodo")
                 contratos_previos = row_get(row, "ContratosPrevios", "contratos_previos")
                 une_raw = row_get(row, "UNE", "une")
