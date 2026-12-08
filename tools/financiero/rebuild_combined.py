@@ -15,8 +15,27 @@ from pathlib import Path
 
 import openpyxl
 
-ROOT = Path(__file__).resolve().parents[2]
-BASE = ROOT / "data" / "wcg" / "financiero"
+def _wcg4_root() -> Path:
+    return Path(__file__).resolve().parents[2].parent
+
+
+def _work_base() -> Path:
+    return _wcg4_root() / "data" / "eeff" / "work"
+
+
+def _history_workbook(work: Path) -> Path:
+    repo = _wcg4_root()
+    for candidate in (
+        work / "wc-mod5c.xlsx",
+        repo / "data" / "ref" / "wc-mod5c.xlsx",
+        # Legado pre-migración
+        Path(__file__).resolve().parents[2] / "data" / "wcg" / "financiero" / "wc-mod5c.xlsx",
+    ):
+        if candidate.is_file():
+            return candidate
+    raise FileNotFoundError(
+        "No se encontró wc-mod5c.xlsx (espere en data/eeff/work o data/ref/)."
+    )
 BU_LABEL = {
     "F": "Factoraje",
     "L": "Leasing",
@@ -37,10 +56,15 @@ SUMMARY_CODES = {
 
 
 def main() -> int:
-    hist_path = BASE / "wc-mod5c.xlsx"
-    recent_path = BASE / "wcout2d.xlsx"
-    if not hist_path.exists() or not recent_path.exists():
-        print("Missing inputs under", BASE, file=sys.stderr)
+    base = _work_base()
+    try:
+        hist_path = _history_workbook(base)
+    except FileNotFoundError as exc:
+        print(exc, file=sys.stderr)
+        return 1
+    recent_path = base / "wcout2d.xlsx"
+    if not recent_path.is_file():
+        print(f"Falta {recent_path} (ejecute refresh_estados_financieros antes).", file=sys.stderr)
         return 1
 
     wb = openpyxl.load_workbook(hist_path, data_only=True, read_only=True)
@@ -207,7 +231,7 @@ def main() -> int:
         if agg:
             kpis["T"][p] = agg
 
-    qf_path = BASE / "wc_mod5c_extract.json"
+    qf_path = base / "wc_mod5c_extract.json"
     qf = json.loads(qf_path.read_text()) if qf_path.exists() else {}
 
     payload = {
@@ -234,15 +258,16 @@ def main() -> int:
             or (a["code"].startswith(("4", "5", "6", "7", "8")) and len(a["code"]) <= 3)
         ],
     }
-    (BASE / "combined_series.json").write_text(
+    base.mkdir(parents=True, exist_ok=True)
+    (base / "combined_series.json").write_text(
         json.dumps(payload, ensure_ascii=False), encoding="utf-8"
     )
     full = {**payload, "accounts": merged}
-    (BASE / "combined_full.json").write_text(
+    (base / "combined_full.json").write_text(
         json.dumps(full, ensure_ascii=False), encoding="utf-8"
     )
     print(
-        f"OK periods={len(all_periods)} accounts={len(merged)} → {BASE/'combined_series.json'}"
+        f"OK periods={len(all_periods)} accounts={len(merged)} → {base/'combined_series.json'}"
     )
     return 0
 

@@ -64,6 +64,17 @@ if [[ -d "$now" ]]; then
   done
 fi
 
+ref_mod5="$WCG4/data/ref/wc-mod5c.xlsx"
+if [[ -f "$ref_mod5" && ! -f "$eeff_work/wc-mod5c.xlsx" ]]; then
+  echo ""
+  echo "Enlazar historial wc-mod5c en work:"
+  if [[ "$APPLY" == 1 ]]; then
+    ln -sfn "$ref_mod5" "$eeff_work/wc-mod5c.xlsx"
+  else
+    echo "  ln -sfn $ref_mod5 $eeff_work/wc-mod5c.xlsx"
+  fi
+fi
+
 if [[ -d "$legacy_work" ]] && [[ "$(ls -A "$legacy_work" 2>/dev/null || true)" ]]; then
   echo ""
   echo "Mover trabajo legacy $legacy_work → $eeff_work"

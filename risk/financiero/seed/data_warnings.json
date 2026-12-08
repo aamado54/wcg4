@@ -1,6 +1,6 @@
 {
-  "generated": "2026-10-29T16:47:02",
-  "count": 201,
+  "generated": "2026-12-08T16:10:32",
+  "count": 203,
   "warnings": [
     {
       "severity": "kpi_gap",
@@ -822,6 +822,13 @@
       "detail": "Sin mapeo de cartera para esta BU (códigos F-only 10103*)"
     },
     {
+      "severity": "kpi_map",
+      "bu": "L",
+      "period": "2026-10",
+      "metric": "cartera",
+      "detail": "Sin mapeo de cartera para esta BU (códigos F-only 10103*)"
+    },
+    {
       "severity": "kpi_gap",
       "bu": "I",
       "period": "2023-01",
@@ -1147,6 +1154,13 @@
       "severity": "kpi_map",
       "bu": "I",
       "period": "2026-09",
+      "metric": "cartera",
+      "detail": "Sin mapeo de cartera para esta BU (códigos F-only 10103*)"
+    },
+    {
+      "severity": "kpi_map",
+      "bu": "I",
+      "period": "2026-10",
       "metric": "cartera",
       "detail": "Sin mapeo de cartera para esta BU (códigos F-only 10103*)"
     },

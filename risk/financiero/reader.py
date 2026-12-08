@@ -13,7 +13,9 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_REL = Path("risk/financiero/seed/combined_series.json")
 # Legacy/local rebuild path (gitignored under data/)
-LEGACY_REL = Path("data/wcg/financiero/combined_series.json")
+def _local_work_combined() -> Path:
+    base = Path(settings.BASE_DIR)
+    return base.parent / "data" / "eeff" / "work" / "combined_series.json"
 
 
 def _default_path() -> Path:
@@ -24,7 +26,7 @@ def _default_path() -> Path:
     seed = base / DEFAULT_REL
     if seed.exists():
         return seed
-    return base / LEGACY_REL
+    return _local_work_combined()
 
 
 def load_combined(path: str | Path | None = None) -> dict[str, Any]:
