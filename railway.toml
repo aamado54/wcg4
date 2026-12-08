@@ -7,4 +7,5 @@ preDeployCommand = "python manage.py migrate --noinput && python manage.py apply
 healthcheckPath = "/healthz/"
 # Probe instantánea (sin BD). 60s basta; 120s sumaba hasta 2 min por reintentos si el puerto tardaba.
 healthcheckTimeout = 60
-startCommand = "gunicorn config.wsgi:application --bind 0.0.0.0:${PORT} --timeout 120"
+# 2 workers: un recálculo/import largo no tumba /healthz/ ni la portada.
+startCommand = "gunicorn config.wsgi:application --bind 0.0.0.0:${PORT} --timeout 120 --workers 2"

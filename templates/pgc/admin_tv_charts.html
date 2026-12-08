@@ -170,8 +170,8 @@
     {% if live_all_empty and archive_sets %}
     <p class="muted" style="margin-top:12px;">
       Hay sets en archivo pero los vivos están vacíos.
-      Use <em>Activar este set en TV</em> abajo, o vuelva a generar con <strong>Exportación 4 charts</strong>
-      (ahora actualiza vivos automáticamente).
+      En archivo, pulse <strong>Poner en TV</strong> en la fila deseada, o vuelva a generar con
+      <strong>Exportación 4 charts</strong> (también actualiza vivos).
     </p>
     {% endif %}
   </div>
@@ -179,9 +179,9 @@
   <div class="adm-panel">
     <h3 style="margin-top:0;">Archivo (nombres con fecha/hora)</h3>
     <p class="muted" style="margin-top:0;">
-      Marque cada <strong>fila (set g1–g4)</strong> y use <em>Copiar a TV</em> o <em>Borrar seleccionados</em>.
-      Al activar un set, si existe el SVG hermano del mismo sello también se copia a
-      <code>live/wcg-gN.svg</code>.
+      <strong>Poner en TV</strong> (botón en cada fila) publica ese sello completo (g1–g4; PNG y SVG hermano)
+      en las URLs vivas. El check <em>Marcar</em> sirve solo para
+      <strong>Borrar seleccionados</strong> al pie — no hace falta marcar para poner en TV.
     </p>
 
     {% if not archive_sets %}
@@ -199,10 +199,10 @@
       <div class="tv-set" data-set-index="{{ forloop.counter0 }}">
         <div class="tv-set-head">
           <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
-            <label class="tv-set-select" title="Seleccionar los 4 PNG de este sello">
+            <label class="tv-set-select" title="Marcar este sello para borrado masivo">
               <input type="checkbox" class="tv-set-checkbox" data-set-index="{{ forloop.counter0 }}"
-                     aria-label="Seleccionar set {{ aset.stamp }}">
-              <span>Seleccionar</span>
+                     aria-label="Marcar set {{ aset.stamp }} para borrar">
+              <span>Marcar</span>
             </label>
             <strong>Sello {{ aset.stamp }}</strong>
             {% if aset.complete %}
@@ -218,7 +218,7 @@
             name="action"
             value="promote_stamp"
             onclick="document.getElementById('tv-stamp').value='{{ aset.stamp }}';"
-          >Activar este set en TV</button>
+          >Poner en TV</button>
           {% endif %}
         </div>
         <div class="tv-thumbs">
@@ -245,15 +245,12 @@
       {% endfor %}
 
       <div class="tv-actions">
-        <button type="submit" class="adm-btn adm-btn-primary" name="action" value="promote">
-          Copiar seleccionados a TV
-        </button>
         <button
           type="submit"
           class="adm-btn adm-btn-secondary"
           name="action"
           value="delete"
-          onclick="return confirm('¿Borrar los PNG seleccionados y su SVG hermano si existe? Los vivos no se tocan.');"
+          onclick="return confirm('¿Borrar los sets marcados (PNG + SVG hermano)? Los vivos en TV no se tocan.');"
         >Borrar seleccionados</button>
       </div>
     </form>
