@@ -398,13 +398,8 @@ def tv_live_png(request, name: str):
     if not parsed_live:
         raise Http404("Archivo TV no encontrado.")
     slot, ext = parsed_live
-    if ext == "png":
-        try:
-            from pgc.tv_charts_generate import ensure_tv_live_charts_current
-
-            ensure_tv_live_charts_current()
-        except Exception as exc:
-            logger.warning("TV chart auto-refresh before serve failed: %s", exc)
+    # No regenerar al servir /tv/*: el capturador consulta en bucle y volvería a
+    # pisar export Plotly / tipografía unificada (matplotlib server-side).
     path = live_path(slot, ext)
     if not path.is_file() or path.stat().st_size == 0:
         # Disco vacío (redeploy): rehidratar desde Postgres.
@@ -497,7 +492,7 @@ def admin_tv_charts(request):
                     copied = copy_archives_to_live(selected)
                     messages.success(
                         request,
-                        "Copiado a TV (vivos): " + ", ".join(copied) + ".",
+                        f"Copiado a TV: {len(copied)} archivo(s).",
                     )
                 except (ValueError, FileNotFoundError) as exc:
                     messages.error(request, str(exc))
@@ -521,6 +516,36 @@ def admin_tv_charts(request):
                     messages.error(request, str(exc))
             return redirect("pgc:admin_tv_charts")
 
+        if action == "regenerate_server":
+            from pgc.tv_charts_generate import regenerate_tv_live_charts
+
+            unlock = (request.POST.get("tv_unlock_token") or "").strip()
+            result = regenerate_tv_live_charts(
+                force=True, unlock_token=unlock
+            )
+            reason = result.get("reason", "")
+            if result.get("ran"):
+                messages.success(
+                    request,
+                    f"Regenerados desde servidor (matplotlib): "
+                    f"{', '.join(result.get('files') or [])} · "
+                    f"{result.get('range')} ({result.get('month_count')} meses).",
+                )
+            elif reason == "unlock_secret_not_configured":
+                messages.error(
+                    request,
+                    "Regeneración servidor deshabilitada: configure "
+                    "PGC_TV_CHARTS_UNLOCK_SECRET en Railway (solo usted).",
+                )
+            elif reason in ("unlock_token_invalid", "unlock_token_required"):
+                messages.error(request, "Clave de regeneración incorrecta o vacía.")
+            else:
+                messages.warning(
+                    request,
+                    f"Sin regenerar: {reason or '?'}.",
+                )
+            return redirect("pgc:admin_tv_charts")
+
         if action == "promote_stamp":
             stamp = (request.POST.get("stamp") or "").strip()
             sets = {s.stamp: s for s in group_archive_sets()}
@@ -536,7 +561,7 @@ def admin_tv_charts(request):
                     copied = copy_archives_to_live(names)
                     messages.success(
                         request,
-                        f"Set «{stamp}» copiado a TV: " + ", ".join(copied) + ".",
+                        f"Set «{stamp}» publicado en TV ({len(copied)} archivos).",
                     )
                 except (ValueError, FileNotFoundError) as exc:
                     messages.error(request, str(exc))
@@ -579,6 +604,11 @@ def admin_tv_charts(request):
     live_slots = live_status()
     db_status = db_backup_status()
     ytd_range = resolve_ytd_ingresos_export_periods()
+    from pgc.tv_chart_security import (
+        tv_policy_summary_es,
+        tv_unlock_secret_configured,
+    )
+
     context = {
         **admin_period_context(period),
         "live_slots": live_slots,
@@ -587,5 +617,7 @@ def admin_tv_charts(request):
         "tv_db_backup": db_status,
         "supports_month_range": False,
         "tv_ytd_range": ytd_range,
+        "tv_policy_summary": tv_policy_summary_es(),
+        "tv_unlock_configured": tv_unlock_secret_configured(),
     }
     return render(request, "pgc/admin_tv_charts.html", context)

@@ -249,3 +249,7 @@ PGO_CAPTURAS_LEGAL_GARANTIAS_GROUP = ""  # opcional: nombre de grupo Django
 INVESTMENT_BANKS_UNTIL_MONTH_2026 = int(
     os.environ.get("INVESTMENT_BANKS_UNTIL_MONTH", "8")
 )
+
+# TV PGC: regeneración matplotlib en servidor (manage.py / admin). Sin esta variable,
+# solo importan export Plotly «4 charts» o activar archivo archivado.
+PGC_TV_CHARTS_UNLOCK_SECRET = os.environ.get("PGC_TV_CHARTS_UNLOCK_SECRET", "").strip()

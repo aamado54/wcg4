@@ -174,10 +174,11 @@ def build_ops_alerts_context(request, period: AdminPeriod) -> dict:
     enriched = enrich_flags_with_state(user, raw)
     open_flags = [f for f in enriched if not f.get("dismissed")]
     dismissed_flags = [f for f in enriched if f.get("dismissed")]
+    actionable_open = [f for f in open_flags if (f.get("level") or "warn") != "info"]
     return {
         "open": open_flags,
         "dismissed": dismissed_flags,
-        "open_count": len(open_flags),
+        "open_count": len(actionable_open),
         "total_count": len(enriched),
         "docs_path": DOCS_CIERRE_MENSUAL,
         "manage_url": reverse("pgc:ops_alerts_manage"),

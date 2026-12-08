@@ -457,8 +457,6 @@ def admin_manual_edit(request):
     if request.method == "POST":
         action = (request.POST.get("action") or "").strip()
         reason = (request.POST.get("reason") or "").strip()
-        recalc_after = request.POST.get("recalc_after") == "1"
-
         try:
             changes = 0
             if action == "save_targets":
@@ -478,15 +476,14 @@ def admin_manual_edit(request):
                         request,
                         f"Se recalcularon {changes} ingreso(s) con TC={result['fx']}.",
                     )
-                    if recalc_after:
-                        try:
-                            for msg in recalculate_period(year, month):
-                                messages.success(request, msg)
-                        except Exception as exc:
-                            messages.warning(
-                                request,
-                                f"Recálculo de ingresos listo, pero falló el score: {exc}",
-                            )
+                    try:
+                        for msg in recalculate_period(year, month):
+                            messages.success(request, msg)
+                    except Exception as exc:
+                        messages.warning(
+                            request,
+                            f"Recálculo de ingresos listo, pero falló el score: {exc}",
+                        )
                     return redirect_admin_manual(period=period, tab=tab)
                 messages.info(request, "No hay ingresos STALE para recalcular.")
                 return redirect_admin_manual(period=period, tab=tab)
@@ -540,12 +537,15 @@ def admin_manual_edit(request):
                             request,
                             f"Requerimientos guardados, pero falló el score: {exc}",
                         )
-                elif recalc_after:
+                else:
                     try:
                         for msg in recalculate_period(year, month):
                             messages.success(request, msg)
                     except Exception as exc:
-                        messages.warning(request, f"Cambios guardados, pero falló el recálculo: {exc}")
+                        messages.warning(
+                            request,
+                            f"Cambios guardados, pero falló el recálculo: {exc}",
+                        )
                 _trigger_auto_recalc(request, source=action or "manual_edit")
             else:
                 messages.info(request, "No hubo cambios que guardar.")
@@ -574,7 +574,6 @@ def admin_ingresos_year(request):
     if request.method == "POST":
         action = (request.POST.get("action") or "").strip()
         reason = (request.POST.get("reason") or "").strip()
-        recalc_after = request.POST.get("recalc_after") == "1"
         capture_currency = (request.POST.get("capture_currency") or capture_currency).strip()
 
         if action == "save_ingresos_year":
@@ -608,17 +607,15 @@ def admin_ingresos_year(request):
                         f"Guardado: {income_n} ingreso(s), {fx_n} TC; "
                         f"moneda captura={result['currency']}.",
                     )
-                    if recalc_after:
-                        # Recalcula score del mes foco del selector (no los 12).
-                        try:
-                            for msg in recalculate_period(year, period.month):
-                                messages.success(request, msg)
-                        except Exception as exc:
-                            messages.warning(
-                                request,
-                                f"Ingresos guardados, pero falló el score de "
-                                f"{year}-{period.month:02d}: {exc}",
-                            )
+                    try:
+                        for msg in recalculate_period(year, period.month):
+                            messages.success(request, msg)
+                    except Exception as exc:
+                        messages.warning(
+                            request,
+                            f"Ingresos guardados, pero falló el score de "
+                            f"{year}-{period.month:02d}: {exc}",
+                        )
                     _trigger_auto_recalc(request, source="save_ingresos_year")
                 elif fx_n:
                     messages.warning(
@@ -815,7 +812,6 @@ def admin_new_clients_browse(request):
 
     if request.method == "POST":
         reason = (request.POST.get("reason") or "").strip()
-        recalc_after = request.POST.get("recalc_after") == "1"
         try:
             result = save_browse_rows(request.user, period, request.POST, reason)
             if result["total"]:
@@ -831,17 +827,16 @@ def admin_new_clients_browse(request):
                     f"Guardado: {', '.join(parts)}. "
                     f"Métricas actualizadas: {result['metrics_updated']}.",
                 )
-                if recalc_after:
-                    try:
-                        for msg in recalculate_block(
-                            period.year, period.month, BLOCK_NEW_CLIENTS
-                        ):
-                            messages.success(request, msg)
-                    except Exception as exc:
-                        messages.warning(
-                            request,
-                            f"Cambios guardados, pero falló el recálculo: {exc}",
-                        )
+                try:
+                    for msg in recalculate_block(
+                        period.year, period.month, BLOCK_NEW_CLIENTS
+                    ):
+                        messages.success(request, msg)
+                except Exception as exc:
+                    messages.warning(
+                        request,
+                        f"Cambios guardados, pero falló el recálculo: {exc}",
+                    )
                 _trigger_auto_recalc(request, source="browse_clients")
             else:
                 messages.info(request, "No hubo cambios que guardar.")
@@ -866,7 +861,6 @@ def admin_new_clients_une(request):
 
     if request.method == "POST":
         reason = (request.POST.get("reason") or "").strip()
-        recalc_after = request.POST.get("recalc_after") == "1"
         try:
             result = save_une_reassignments(
                 request.user, period, request.POST, reason
@@ -877,17 +871,16 @@ def admin_new_clients_une(request):
                     f"Se reasignaron {result['changed']} registro(s). "
                     f"Métricas actualizadas: {result['metrics_updated']}.",
                 )
-                if recalc_after:
-                    try:
-                        for msg in recalculate_block(
-                            period.year, period.month, BLOCK_NEW_CLIENTS
-                        ):
-                            messages.success(request, msg)
-                    except Exception as exc:
-                        messages.warning(
-                            request,
-                            f"Cambios guardados, pero falló el recálculo: {exc}",
-                        )
+                try:
+                    for msg in recalculate_block(
+                        period.year, period.month, BLOCK_NEW_CLIENTS
+                    ):
+                        messages.success(request, msg)
+                except Exception as exc:
+                    messages.warning(
+                        request,
+                        f"Cambios guardados, pero falló el recálculo: {exc}",
+                    )
                 _trigger_auto_recalc(request, source="une_reassign")
             else:
                 messages.info(request, "No hubo cambios de UNE.")

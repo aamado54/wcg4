@@ -470,12 +470,6 @@ def run_smart_recalc_all(*, user=None, force_all: bool = False) -> dict[str, Any
             messages.append(f"{item['label']}: error — {exc}")
 
     status_after = get_global_recalc_status()
-    try:
-        from pgc.tv_charts_generate import schedule_tv_charts_refresh
-
-        schedule_tv_charts_refresh(reason="smart_recalc")
-    except Exception:
-        logger.exception("No se pudo programar refresh de charts TV tras recalc")
     return {
         "ran": True,
         "periods_processed": len(targets),

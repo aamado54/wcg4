@@ -128,6 +128,9 @@ def ingresos_year_capture_report_notes(year: int) -> list[dict[str, str]]:
         inv_tail += (
             " Hasta agosto 2026 el Δ incluye bancos en captaciones; desde septiembre "
             "los préstamos no entran (equivalente a cero), con puente único en sep 2026."
+            " «sin import AP/PG» = falta CSV de crecimiento; «sin bancos» = falta snapshot "
+            "solo en meses ene–ago; desde sep la columna Préstamos puede mostrar "
+            "«N/D — Δ solo AP+PG» (referencia opcional, no bloquea el puntaje)."
         )
     elif year > 2026:
         inv_tail += " Δ solo AP+PG (sin bancos en captaciones para el incremento)."

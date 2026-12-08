@@ -2,6 +2,11 @@
 Generación server-side de wcg-g1..g4.png (misma lógica que Exportación 4 charts).
 
 Período YTD y tipografía: pgc.chart_ytd_periods + pgc.chart_export_spec.
+
+Política de escritura (ver pgc.tv_chart_security):
+- Solo cambian con Exportación 4 charts (tablero) o activar set archivado.
+- Regeneración matplotlib (servidor) exige PGC_TV_CHARTS_UNLOCK_SECRET + token.
+- Imports, recálculos y /tv/*.png NO regeneran ni sobrescriben.
 """
 
 from __future__ import annotations
@@ -23,6 +28,7 @@ from pgc.chart_export_spec import (
     COLOR_REAL,
     COLOR_TEXT,
     EXPORT_SUBTITLE,
+    EXPORT_VERSION,
     IMAGE_HEIGHT,
     IMAGE_WIDTH,
     Y_AXIS_DEFAULT,
@@ -191,6 +197,7 @@ def compute_ingresos_fingerprint(
         h.update(repr(row).encode("utf-8"))
 
     h.update(repr(list(periods)).encode("utf-8"))
+    h.update(EXPORT_VERSION.encode("utf-8"))
     return h.hexdigest()
 
 
@@ -306,7 +313,21 @@ def render_chart_png(
     return buf.getvalue()
 
 
-def regenerate_tv_live_charts(*, force: bool = False) -> dict:
+def regenerate_tv_live_charts(
+    *,
+    force: bool = False,
+    unlock_token: str | None = None,
+) -> dict:
+    from pgc.tv_chart_security import tv_server_regeneration_permitted
+
+    permitted, deny_reason = tv_server_regeneration_permitted(unlock_token)
+    if not permitted:
+        return {
+            "ran": False,
+            "reason": deny_reason,
+            "fingerprint": compute_ingresos_fingerprint(),
+        }
+
     ytd = resolve_ytd_ingresos_export_periods()
     periods = ytd.periods
     fingerprint = compute_ingresos_fingerprint(periods)
@@ -353,47 +374,17 @@ def regenerate_tv_live_charts(*, force: bool = False) -> dict:
     }
 
 
-def charts_need_refresh() -> bool:
-    fp = compute_ingresos_fingerprint()
-    if fp != _stored_fingerprint():
-        return True
-    from pgc.tv_charts import live_path
-
-    for cfg in TV_CHART_CONFIGS:
-        path = live_path(cfg["slot"], "png")
-        if not path.is_file() or path.stat().st_size == 0:
-            return True
-    return False
-
-
 def ensure_tv_live_charts_current(*, force: bool = False) -> None:
+    """Rehidrata disco desde Postgres si hace falta. Nunca regenera matplotlib."""
+    from pgc.tv_charts import bootstrap_tv_persistence
+
     try:
-        if force or charts_need_refresh():
-            regenerate_tv_live_charts(force=force)
+        bootstrap_tv_persistence()
     except Exception:
-        logger.exception("ensure_tv_live_charts_current failed")
+        logger.exception("ensure_tv_live_charts_current rehydrate failed")
 
 
 def schedule_tv_charts_refresh(*, reason: str = "") -> None:
-    global _refresh_scheduled
-
-    def _run() -> None:
-        global _refresh_scheduled
-        try:
-            ensure_tv_live_charts_current()
-        finally:
-            _refresh_scheduled = False
-
-    with _refresh_lock:
-        if _refresh_scheduled:
-            return
-        _refresh_scheduled = True
-
-    conn = transaction.get_connection()
-    if conn.in_atomic_block:
-        transaction.on_commit(_run)
-    else:
-        _run()
-
+    """Obsoleto a propósito: imports/recalc no deben tocar TV (política manual)."""
     if reason:
-        logger.debug("TV charts refresh scheduled (%s)", reason)
+        logger.debug("TV charts auto-refresh disabled (policy): %s", reason)

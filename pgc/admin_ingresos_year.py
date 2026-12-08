@@ -26,6 +26,7 @@ from pgc.investment_ingresos import (
     MILES_DIVISOR,
     _ap_pg_total_usd,
     _previous_period,
+    banks_count_in_investment_growth,
     get_investment_une,
     investment_gross_usd,
     investment_net_growth_usd,
@@ -203,15 +204,36 @@ def _build_investment_audit(
         growth_miles, fx=fx, currency=currency, usd_full_for_gtq=growth_usd
     )
 
+    has_ap_pg = bool(
+        gross.get("has_data")
+        and InvestmentGrowthRow.objects.filter(year=year, month=month).exists()
+    )
+    has_bank = BankLoanMonthSnapshot.objects.filter(year=year, month=month).exists()
+    banks_in_delta = banks_count_in_investment_growth(year, month)
+    if inv_disp:
+        inversiones_empty_label = None
+    elif has_ap_pg:
+        inversiones_empty_label = "—"
+    else:
+        inversiones_empty_label = "sin import AP/PG"
+    if loans_disp:
+        prestamos_empty_label = None
+    elif has_bank:
+        prestamos_empty_label = "—"
+    elif banks_in_delta:
+        prestamos_empty_label = "sin bancos"
+    else:
+        prestamos_empty_label = "N/D — Δ solo AP+PG"
+
     return {
-        "has_ap_pg": bool(
-            gross.get("has_data")
-            and InvestmentGrowthRow.objects.filter(year=year, month=month).exists()
-        ),
-        "has_bank": BankLoanMonthSnapshot.objects.filter(year=year, month=month).exists(),
+        "has_ap_pg": has_ap_pg,
+        "has_bank": has_bank,
+        "banks_in_delta": banks_in_delta,
         "inversiones_display": inv_disp,
+        "inversiones_empty_label": inversiones_empty_label,
         "inversiones_sub": inv_sub,
         "prestamos_display": loans_disp,
+        "prestamos_empty_label": prestamos_empty_label,
         "prestamos_sub": loans_sub,
         "growth_display": growth_disp,
         "growth_sub": growth_sub,

@@ -12,9 +12,19 @@ class Command(BaseCommand):
             action="store_true",
             help="Regenerar aunque la huella de datos no haya cambiado.",
         )
+        parser.add_argument(
+            "--unlock-token",
+            type=str,
+            default="",
+            help="Clave PGC_TV_CHARTS_UNLOCK_SECRET (obligatoria para regenerar).",
+        )
 
     def handle(self, *args, **options):
-        result = regenerate_tv_live_charts(force=bool(options["force"]))
+        token = (options.get("unlock_token") or "").strip()
+        result = regenerate_tv_live_charts(
+            force=bool(options["force"]),
+            unlock_token=token or None,
+        )
         if not result.get("ran"):
             self.stdout.write(
                 self.style.WARNING(

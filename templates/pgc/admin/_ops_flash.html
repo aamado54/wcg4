@@ -1,0 +1,7 @@
+{% if messages %}
+<div class="adm-ops-flash" role="status" aria-live="polite">
+    {% for message in messages %}
+    <p class="adm-ops-flash-item adm-ops-flash-{{ message.tags|default:'success' }}">{{ message }}</p>
+    {% endfor %}
+</div>
+{% endif %}

@@ -434,6 +434,34 @@ class IngresosYearGridTests(TestCase):
         audit_gtq = inv_gtq["investment_audit"]
         self.assertEqual(audit_gtq["growth_sub"], "Q ref (miles): 800")
 
+    def test_investment_empty_labels_ap_pg_vs_banks_policy(self):
+        from imports.models import InvestmentGrowthRow
+        from pgc.admin_ingresos_year import get_ingresos_year_context
+
+        InvestmentGrowthRow.objects.create(
+            year=self.year,
+            month=8,
+            instrument="AP",
+            operation_code="A8",
+            amount_usd=Decimal("500000"),
+        )
+        ctx = get_ingresos_year_context(self.year, capture_currency="USD")
+        aug = next(
+            c
+            for c in next(r for r in ctx["month_rows"] if r["month"] == 8)["cells"]
+            if c["is_investment"]
+        )["investment_audit"]
+        nov = next(
+            c
+            for c in next(r for r in ctx["month_rows"] if r["month"] == 11)["cells"]
+            if c["is_investment"]
+        )["investment_audit"]
+        self.assertEqual(aug["prestamos_empty_label"], "sin bancos")
+        self.assertTrue(aug["banks_in_delta"])
+        self.assertEqual(nov["inversiones_empty_label"], "sin import AP/PG")
+        self.assertEqual(nov["prestamos_empty_label"], "N/D — Δ solo AP+PG")
+        self.assertFalse(nov["banks_in_delta"])
+
     def test_missing_fx_banner_only_with_fl_insurance_data(self):
         from pgc.admin_ingresos_year import get_ingresos_year_context
 
@@ -1726,6 +1754,21 @@ class TvChartsSeriesTests(TestCase):
         self.assertEqual(labels, ["ene", "feb"])
         self.assertEqual(real_y, [4.5, 8.0])
         self.assertEqual(target_y, [7.0, 9.5])
+
+    def test_server_regenerate_requires_unlock_secret(self):
+        from django.test import override_settings
+
+        from pgc.tv_charts_generate import regenerate_tv_live_charts
+
+        with override_settings(PGC_TV_CHARTS_UNLOCK_SECRET=""):
+            result = regenerate_tv_live_charts(force=True, unlock_token="x")
+            self.assertFalse(result["ran"])
+            self.assertEqual(result["reason"], "unlock_secret_not_configured")
+
+        with override_settings(PGC_TV_CHARTS_UNLOCK_SECRET="tv-test-key"):
+            bad = regenerate_tv_live_charts(force=True, unlock_token="wrong")
+            self.assertFalse(bad["ran"])
+            self.assertEqual(bad["reason"], "unlock_token_invalid")
 
 
 class PrecisionRolloutTests(TestCase):
