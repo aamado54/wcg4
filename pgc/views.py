@@ -1912,7 +1912,7 @@ def _get_ingresos_report_settings(request):
 def _build_ingresos_annual_tables(year, *, decimals: int = INGRESOS_DEFAULT_DECIMALS):
     """
     Formato anual horizontal por UNE (estilo PRESUPUESTO de referencia):
-    Clientes nuevos / Comisiones|Capital / % + Ejecutado + Cumple.
+    Comisiones Meta / Ejecutado (YTD) / % / Cumple.
     """
     active_plan = get_active_pgc_plan()
     if not active_plan:

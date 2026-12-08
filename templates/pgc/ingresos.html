@@ -301,18 +301,18 @@
           </thead>
           <tbody>
             <tr>
-              <td class="concept">Clientes nuevos</td>
-              {% for v in table.clients_meta %}
-              <td>{% if v is not None %}{{ v|wcg_num:0 }}{% endif %}</td>
-              {% endfor %}
-              <td class="total-cell">{% if table.clients_total is not None %}{{ table.clients_total|wcg_num:0 }}{% endif %}</td>
-            </tr>
-            <tr>
-              <td class="concept">{{ table.income_label }}</td>
+              <td class="concept">Comisiones Meta</td>
               {% for v in table.income_meta %}
               <td>{% if v is not None %}{{ v|wcg_num:table.income_decimals }}{% endif %}</td>
               {% endfor %}
               <td class="total-cell">{% if table.income_total is not None %}{{ table.income_total|wcg_num:table.income_decimals }}{% endif %}</td>
+            </tr>
+            <tr class="row-ejecutado">
+              <td class="concept">  Ejecutado (YTD)</td>
+              {% for v in table.ejecutado %}
+              <td>{% if v is not None %}{{ v|wcg_num:table.income_decimals }}{% endif %}</td>
+              {% endfor %}
+              <td class="total-cell">{% if table.ejecutado_total is not None %}{{ table.ejecutado_total|wcg_num:table.income_decimals }}{% endif %}</td>
             </tr>
             <tr>
               <td class="concept">%</td>
@@ -320,13 +320,6 @@
               <td>{% if v is not None %}{{ v|wcg_num:0 }}%{% endif %}</td>
               {% endfor %}
               <td class="total-cell">{% if table.pct_total is not None %}{{ table.pct_total|wcg_num:0 }}%{% endif %}</td>
-            </tr>
-            <tr class="row-ejecutado">
-              <td class="concept">Ejecutado (YTD)</td>
-              {% for v in table.ejecutado %}
-              <td>{% if v is not None %}{{ v|wcg_num:table.income_decimals }}{% endif %}</td>
-              {% endfor %}
-              <td class="total-cell">{% if table.ejecutado_total is not None %}{{ table.ejecutado_total|wcg_num:table.income_decimals }}{% endif %}</td>
             </tr>
             <tr class="row-cumple">
               <td class="concept">Cumple</td>
