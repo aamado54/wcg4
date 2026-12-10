@@ -9,7 +9,7 @@
 | Archivo por mes (layout) | `data/1-pgc/`, `data/2-pgo/`, `data/3-ger/…` | — |
 | EEFF entrada (WC*-ER/BG) | `data/eeff/source/` | `~/download/eeff/` (legado) |
 | EEFF trabajo (wcout, JSON temp) | `data/eeff/work/` | `dashboard/data/wcg/financiero/` |
-| EEFF salida revisión | `data/eeff/output/` | `~/download/eeff/other/` |
+| EEFF salida revisión + **0 BOLAS** | `data/eeff/output/` (`estados_financieros_tabla.xlsx`, **`0bolas.xlsx`**) | `~/download/eeff/other/` |
 | Kit integración (wcsource, merge-base) | `~/wc/wcg4/integracion-eeff/` → enlace a `~/wc/otros/integracion-eeff` | — |
 | JSON que lee wcg.lol (gerencia) | `dashboard/risk/financiero/seed/` (en git) | — |
 | Código Django | `~/wc/wcg4/dashboard/` | — |

@@ -17,9 +17,18 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_SRC = Path.home() / "download/eeff/other/estados_financieros_tabla formatted.xlsx"
-DEFAULT_ORIG = Path.home() / "download/eeff/other/estados_financieros_tabla original.xlsx"
-OUT_DIR = Path.home() / "download/eeff/other"
+WCG4 = ROOT.parent
+EEFF_OUT = WCG4 / "data" / "eeff" / "output"
+# Tras refresh: estados_financieros_tabla.xlsx (revisión). «formatted» = salida anterior de 0 BOLAS.
+DEFAULT_SRC = EEFF_OUT / "estados_financieros_tabla.xlsx"
+DEFAULT_ORIG = EEFF_OUT / "estados_financieros_tabla original.xlsx"
+DEFAULT_FORMATTED_LEGACY = EEFF_OUT / "estados_financieros_tabla formatted.xlsx"
+OUT_DIR = EEFF_OUT
+DEFAULT_OUTPUTS = (
+    EEFF_OUT / "0bolas.xlsx",
+    EEFF_OUT / "wcg-0bolas.xlsx",
+    EEFF_OUT / "estados_financieros_tabla formatted.xlsx",
+)
 
 NAVY = "1A365D"
 BLUE = "2B6CB0"
@@ -482,12 +491,12 @@ def main() -> int:
         help="Output xlsx (default: wcg-0bolas + formatted copy)",
     )
     args = ap.parse_args()
-    outs = args.output or [
-        OUT_DIR / "wcg-0bolas.xlsx",
-        OUT_DIR / "estados_financieros_tabla formatted.xlsx",
-    ]
+    outs = args.output or list(DEFAULT_OUTPUTS)
     if not args.source.is_file():
-        args.source = DEFAULT_ORIG
+        for fallback in (DEFAULT_FORMATTED_LEGACY, DEFAULT_ORIG):
+            if fallback.is_file():
+                args.source = fallback
+                break
     build(args.source, outs)
     print("OK →", ", ".join(str(p) for p in outs))
     return 0
