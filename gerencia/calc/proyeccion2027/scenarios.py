@@ -43,7 +43,7 @@ def project_2027_blocks(
     ref: dict,
     fx: float | None,
 ) -> dict[str, dict[str, float | None]]:
-    from .engine import _excel_usd_full_to_board_qtz
+    from .engine import _bu_projection, _excel_usd_full_to_board_qtz
     from .report_grid import blocks_from_fl_projection, project_auxiliary_bu
 
     growth_f, growth_l = _growth_for_preset(d, preset, bases)
