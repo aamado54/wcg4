@@ -1,0 +1,11 @@
+{# Mini nubecita ⓘ junto a un título de columna o sección. Requiere pill_help (texto). #}
+{% if pill_help %}
+<details class="report-info-pill d-inline-block ms-1 align-middle">
+  <summary class="report-info-pill-btn" style="transform:scale(0.85);" aria-label="Más información">
+    <span class="report-info-icon" aria-hidden="true">i</span>
+  </summary>
+  <div class="report-info-popover" role="note" style="max-width:min(22rem,90vw);">
+    <p class="mb-0 small">{{ pill_help }}</p>
+  </div>
+</details>
+{% endif %}

@@ -8,7 +8,7 @@ from ..accounts import div_pref_ytd, preferentes_stock
 from ..indices import derived_metrics
 from ..intermediacion import _intermediation_slice, _rates_for_bu
 from ..money import fmt_money, fx_factor, scale_chart, unit_label
-from ..utils import BU_LABEL, kpi_row, rates_from_meta
+from ..utils import BU_LABEL, kpi_row, pct, rates_from_meta
 from ..whatif import drivers_as_pct_display, parse_pct
 from .forecast_ref import DEFAULT_DRIVERS_2027, load_forecast_ref_from_disk
 
@@ -16,11 +16,16 @@ from .forecast_ref import DEFAULT_DRIVERS_2027, load_forecast_ref_from_disk
 REF_TO_BOARD = 1.0 / 1000.0
 
 
-def _ref_display_amount(v_usd_full: float, ccy: str, fx: float | None) -> float:
-    v = float(v_usd_full) * REF_TO_BOARD
-    if (ccy or "GTQ").upper() == "GTQ" and fx and fx > 0:
-        return v * float(fx)
-    return v
+def _excel_usd_full_to_board_qtz(v_usd_full: float, fx: float | None) -> float:
+    """Excel en USD enteros → miles de quetzales (unidad canónica del financiero WCG)."""
+    rate = float(fx) if fx and fx > 0 else 7.75
+    return float(v_usd_full) * REF_TO_BOARD * rate
+
+
+def _fmt_board(v_qtz_thousands: float | None, ccy: str, fx: float | None) -> str:
+    if v_qtz_thousands is None:
+        return "—"
+    return fmt_money(v_qtz_thousands, ccy, fx)
 
 
 SCENARIO_PRESETS: dict[str, dict[str, Any]] = {
@@ -253,6 +258,23 @@ def _pct_delta(actual: float | None, target: float | None) -> float | None:
     return (actual - target) / abs(target)
 
 
+def _validation_row(
+    label: str,
+    wcg_qtz: float,
+    excel_qtz: float,
+    ccy: str,
+    fx: float | None,
+) -> dict[str, Any]:
+    d = _pct_delta(wcg_qtz, excel_qtz)
+    return {
+        "label": label,
+        "wcg": _fmt_board(wcg_qtz, ccy, fx),
+        "excel": _fmt_board(excel_qtz, ccy, fx),
+        "delta": d,
+        "delta_display": pct(d),
+    }
+
+
 def _row_vs_targets(actual: dict[str, float], targets: dict[str, float]) -> dict[str, Any]:
     return {
         "cartera_act": actual.get("cartera"),
@@ -358,7 +380,9 @@ def run_proyeccion2027(
     }
 
     fac = fx_factor(ccy, fx)
-    fm = lambda v: fmt_money(v, ccy, fx)
+    fm = lambda v: _fmt_board(v, ccy, fx)
+    fx_disp = float(fx) if fx and fx > 0 else 7.75
+    period_close = bases["T"]["period_close"]
 
     tgt26 = ref["2026-12"]["T"]
     tgt27 = ref["2027-12"]["T"]
@@ -372,8 +396,8 @@ def run_proyeccion2027(
         "ingresos": proj_t["ingresos"],
         "utilidad": proj_t["utilidad"],
     }
-    ref_2026_cmp = {k: _ref_display_amount(tgt26[k], ccy, fx) for k in ("cartera", "ingresos", "utilidad")}
-    ref_2027_cmp = {k: _ref_display_amount(tgt27[k], ccy, fx) for k in ("cartera", "ingresos", "utilidad")}
+    ref_2026_qtz = {k: _excel_usd_full_to_board_qtz(tgt26[k], fx) for k in ("cartera", "ingresos", "utilidad")}
+    ref_2027_qtz = {k: _excel_usd_full_to_board_qtz(tgt27[k], fx) for k in ("cartera", "ingresos", "utilidad")}
 
     labels_m = [f"Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"]
     monthly_util = []
@@ -449,55 +473,51 @@ def run_proyeccion2027(
         "base_2026": bases.get(bu, bases["T"]),
         "projections": {"F": proj_f, "L": proj_l, "T": proj_t},
         "alt_projection_t": alt_t,
+        "period_close": period_close,
+        "fx_display": fx_disp,
         "validation": {
-            "2026": _row_vs_targets(actual_2026_t, ref_2026_cmp),
-            "2027": _row_vs_targets(proj_2027_t, ref_2027_cmp),
+            "2026": _row_vs_targets(actual_2026_t, ref_2026_qtz),
+            "2027": _row_vs_targets(proj_2027_t, ref_2027_qtz),
         },
         "validation_display": [
             {
-                "year": "2026",
+                "year": "2026 · punto de partida",
+                "wcg_col": f"Estados WCG · cierre {period_close}",
+                "excel_col": "Excel base-forecast · dic 2026",
+                "wcg_col_help": (
+                    f"Último cierre contable cargado en wcg.lol ({period_close}). "
+                    "Cartera = saldo al cierre de ese mes (Factoraje + Leasing). "
+                    "Ingresos y utilidad = año 2026 según el motor (promedio mensual anualizado), "
+                    "no el pico de un solo mes. Referencia para validar que partimos de la realidad; "
+                    "no tiene por qué coincidir con dic 2026 del Excel en cartera si el mes difiere."
+                ),
+                "excel_col_help": (
+                    "Columnas B de base-forecast.xlsx (USD totales del modelo contable). "
+                    "Misma escala que la columna WCG según Q/$ arriba (miles QTZ o miles USD)."
+                ),
+                "purpose": "¿Los datos vivos y el modelo de contabilidad hablan de órdenes de magnitud parecidas antes de proyectar?",
+                "takeaway": "Δ pequeño: el motor puede calibrarse. Δ grande: revisar imports, mes de cierre o definición de ingreso (YTD vs Excel).",
                 "rows": [
-                    {
-                        "label": "Cartera cierre",
-                        "wcg": fm(actual_2026_t["cartera"]),
-                        "excel": fm(ref_2026_cmp["cartera"]),
-                        "delta": _pct_delta(actual_2026_t["cartera"], ref_2026_cmp["cartera"]),
-                    },
-                    {
-                        "label": "Ingresos año",
-                        "wcg": fm(actual_2026_t["ingresos"]),
-                        "excel": fm(ref_2026_cmp["ingresos"]),
-                        "delta": _pct_delta(actual_2026_t["ingresos"], ref_2026_cmp["ingresos"]),
-                    },
-                    {
-                        "label": "Utilidad neta año",
-                        "wcg": fm(actual_2026_t["utilidad"]),
-                        "excel": fm(ref_2026_cmp["utilidad"]),
-                        "delta": _pct_delta(actual_2026_t["utilidad"], ref_2026_cmp["utilidad"]),
-                    },
+                    _validation_row("Cartera cierre", actual_2026_t["cartera"], ref_2026_qtz["cartera"], ccy, fx),
+                    _validation_row("Ingresos año", actual_2026_t["ingresos"], ref_2026_qtz["ingresos"], ccy, fx),
+                    _validation_row("Utilidad neta año", actual_2026_t["utilidad"], ref_2026_qtz["utilidad"], ccy, fx),
                 ],
             },
             {
-                "year": "2027",
+                "year": "2027 · meta de cierre",
+                "wcg_col": "Motor What-if 2027",
+                "excel_col": "Excel base-forecast · dic 2027",
+                "wcg_col_help": (
+                    "Resultado de los drivers actuales (crecimiento, tasas, saldo promedio o cierre). "
+                    "Es el escenario que puedes ajustar en vivo."
+                ),
+                "excel_col_help": "Columna D del mismo Excel: meta de cierre y resultados acumulados 2027.",
+                "purpose": "¿Con estos drivers nos acercamos al presupuesto / forecast oficial de 2027?",
+                "takeaway": "Si el Δ no cierra, sube o baja drivers o cambia saldo promedio vs cierre antes de presentar al gerente.",
                 "rows": [
-                    {
-                        "label": "Cartera cierre",
-                        "wcg": fm(proj_2027_t["cartera"]),
-                        "excel": fm(ref_2027_cmp["cartera"]),
-                        "delta": _pct_delta(proj_2027_t["cartera"], ref_2027_cmp["cartera"]),
-                    },
-                    {
-                        "label": "Ingresos año",
-                        "wcg": fm(proj_2027_t["ingresos"]),
-                        "excel": fm(ref_2027_cmp["ingresos"]),
-                        "delta": _pct_delta(proj_2027_t["ingresos"], ref_2027_cmp["ingresos"]),
-                    },
-                    {
-                        "label": "Utilidad neta año",
-                        "wcg": fm(proj_2027_t["utilidad"]),
-                        "excel": fm(ref_2027_cmp["utilidad"]),
-                        "delta": _pct_delta(proj_2027_t["utilidad"], ref_2027_cmp["utilidad"]),
-                    },
+                    _validation_row("Cartera cierre", proj_2027_t["cartera"], ref_2027_qtz["cartera"], ccy, fx),
+                    _validation_row("Ingresos año", proj_2027_t["ingresos"], ref_2027_qtz["ingresos"], ccy, fx),
+                    _validation_row("Utilidad neta año", proj_2027_t["utilidad"], ref_2027_qtz["utilidad"], ccy, fx),
                 ],
             },
         ],
@@ -506,22 +526,59 @@ def run_proyeccion2027(
                 "label": "Cartera cierre",
                 "y2026": fm(bases["T"]["cartera_cierre"]),
                 "y2027": fm(proj_t["cartera_cierre"]),
-                "ref_2026": fm(ref_2026_cmp["cartera"]),
-                "ref_2027": fm(ref_2027_cmp["cartera"]),
+                "ref_2026": fm(ref_2026_qtz["cartera"]),
+                "ref_2027": fm(ref_2027_qtz["cartera"]),
             },
             {
                 "label": "Ingresos (año)",
                 "y2026": fm(bases["T"]["ingresos_anual"]),
                 "y2027": fm(proj_t["ingresos"]),
-                "ref_2026": fm(ref_2026_cmp["ingresos"]),
-                "ref_2027": fm(ref_2027_cmp["ingresos"]),
+                "ref_2026": fm(ref_2026_qtz["ingresos"]),
+                "ref_2027": fm(ref_2027_qtz["ingresos"]),
             },
             {
                 "label": "Utilidad neta (año)",
                 "y2026": fm(bases["T"]["util_anual"]),
                 "y2027": fm(proj_t["utilidad"]),
-                "ref_2026": fm(ref_2026_cmp["utilidad"]),
-                "ref_2027": fm(ref_2027_cmp["utilidad"]),
+                "ref_2026": fm(ref_2026_qtz["utilidad"]),
+                "ref_2027": fm(ref_2027_qtz["utilidad"]),
+            },
+        ],
+        "ui_sections": [
+            {
+                "id": "calibrate",
+                "step": "1",
+                "title": "Calibración vs Excel",
+                "purpose": "Cruzar contabilidad viva (WCG) con el modelo base-forecast antes de confiar en 2027.",
+                "direction": "Si cuadra ~bien, sigue al resumen y gráficos; si no, arregla datos o drivers primero.",
+            },
+            {
+                "id": "summary",
+                "step": "2",
+                "title": "Resumen 2026 → 2027",
+                "purpose": "Ver en una fila el salto de base, proyección y meta Excel.",
+                "direction": "Responde: ¿hacia dónde nos llevan los supuestos actuales en cartera, ingresos y utilidad?",
+            },
+            {
+                "id": "methods",
+                "step": "3",
+                "title": "Saldo promedio vs cierre",
+                "purpose": "Mostrar el efecto diente de sierra en utilidad e ingresos (mismos drivers, otra técnica).",
+                "direction": "Para el gerente: promedio = prudente; cierre = optimista (como muchos Excel).",
+            },
+            {
+                "id": "charts",
+                "step": "4",
+                "title": "Curvas mensuales 2027",
+                "purpose": "Ver que el año no es un solo salto: utilidad y cartera crecen mes a mes.",
+                "direction": "Refuerza por qué no basta multiplicar diciembre × 12.",
+            },
+            {
+                "id": "scenarios",
+                "step": "5",
+                "title": "Comparativo de escenarios",
+                "purpose": "Guardar variantes (otros %, +20% cartera) y contrastarlas lado a lado.",
+                "direction": "Decisiones: ¿nos quedamos con base Excel, what-if +20%, u otro nombre que guardes?",
             },
         ],
         "compare_methods": [

@@ -6,6 +6,17 @@
 <style>
   .ge-proy-flag { font-size: 0.72rem; font-weight: 600; color: #1e4d3a; background: #e8f3ec; border-radius: 999px; padding: 0.2rem 0.55rem; }
   .ge-chart-box { position: relative; height: 240px; }
+  .ge-proy-guide {
+    border-left: 3px solid #1e4d3a;
+    padding: 0.5rem 0 0.5rem 0.75rem;
+    margin-bottom: 0.75rem;
+    font-size: 0.82rem;
+    color: #3d4f45;
+  }
+  .ge-proy-guide strong { color: #1e4d3a; }
+  .ge-proy-purpose { font-size: 0.78rem; color: #5a6b63; margin-bottom: 0.5rem; }
+  .ge-proy-takeaway { font-size: 0.78rem; background: #f4faf6; border-radius: 6px; padding: 0.35rem 0.55rem; margin-top: 0.5rem; }
+  .ge-th-sub { display: block; font-weight: 400; font-size: 0.65rem; color: #6b7c73; margin-top: 0.1rem; }
 </style>
 {% endblock %}
 {% block content %}
@@ -15,10 +26,10 @@
     <div class="ge-kicker">Centro Gerencial · What-if</div>
     <div class="d-flex align-items-center flex-wrap gap-2 ge-title-row">
       <h1 class="ge-title mb-0">Proyecciones 2027</h1>
-      <span class="ge-proy-flag">beta · carpeta proyeccion2027</span>
+      <span class="ge-proy-flag">beta</span>
       {% include "includes/report_info_btn.html" %}
     </div>
-    <p class="ge-sub">{% if board.story %}{{ board.story }}{% endif %} · {{ board.unit }}</p>
+    <p class="ge-sub">{{ board.story }} · Unidades <strong>{{ board.unit }}</strong>{% if board.fx_display %} · TC {{ board.fx_display }}{% endif %}</p>
   </div>
   {% include "gerencia/_nav.html" %}
   {% include "gerencia/_whatif_subnav.html" %}
@@ -26,6 +37,19 @@
   {% if board.status != "ok" %}
   <div class="ge-panel"><div class="ge-panel-b text-muted">Sin datos financieros.</div></div>
   {% else %}
+
+  <div class="ge-panel mb-3">
+    <div class="ge-panel-h">Cómo leer esta pantalla (orden sugerido)</div>
+    <div class="ge-panel-b">
+      {% for sec in board.ui_sections %}
+      <div class="ge-proy-guide">
+        <strong>{{ sec.step }}. {{ sec.title }}</strong> — {{ sec.purpose }}
+        <div class="small text-muted mt-1">{{ sec.direction }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
   <form method="post" class="row g-3 mt-1">
     {% csrf_token %}
     <input type="hidden" name="bu" value="{{ bu }}">
@@ -42,7 +66,6 @@
           {% endfor %}
         </div>
       </div>
-
       <div class="ge-panel mb-3">
         <div class="ge-panel-h">Metodología</div>
         <div class="ge-panel-b ge-ctrl">
@@ -59,7 +82,6 @@
           <p class="small text-muted mt-2 mb-0">{{ board.method_label }}</p>
         </div>
       </div>
-
       <div class="ge-panel">
         <div class="ge-panel-h">Drivers</div>
         <div class="ge-panel-b ge-ctrl">
@@ -76,9 +98,7 @@
             <button class="btn btn-sm btn-primary" type="submit" name="action" value="run">Calcular 2027</button>
             <button class="btn btn-sm btn-outline-secondary" type="submit" name="action" value="add_scenario">+ Comparativo</button>
           </div>
-          <div class="mt-2">
-            <input class="form-control form-control-sm" name="scenario_name" placeholder="Nombre escenario comparativo">
-          </div>
+          <div class="mt-2"><input class="form-control form-control-sm" name="scenario_name" placeholder="Nombre escenario comparativo"></div>
           {% if compare_scenarios %}
           <button class="btn btn-sm btn-link text-muted px-0 mt-2" type="submit" name="action" value="clear_scenarios">Vaciar comparativo</button>
           {% endif %}
@@ -87,81 +107,115 @@
     </div>
 
     <div class="col-lg-8">
-      <div class="ge-panel mb-3">
-        <div class="ge-panel-h">WCG vs modelo Excel (base-forecast)</div>
+
+      <div class="ge-panel mb-3" id="section-calibrate">
+        <div class="ge-panel-h d-flex align-items-center flex-wrap gap-1">
+          <span>1 · Calibración vs modelo Excel</span>
+        </div>
         <div class="ge-panel-b table-responsive">
+          <p class="ge-proy-purpose mb-2">Cruza lo que dice contabilidad en wcg.lol con <code>base-forecast.xlsx</code>. Mismas unidades en ambas columnas ({{ board.unit }}).</p>
           {% for block in board.validation_display %}
-          <h3 class="h6 mt-{% if forloop.first %}0{% else %}3{% endif %}">{{ block.year }}</h3>
-          <table class="table table-sm ge-table">
-            <thead><tr><th>Concepto</th><th class="text-end">WCG datos</th><th class="text-end">Excel</th><th class="text-end">Δ</th></tr></thead>
+          <h3 class="h6 mt-{% if forloop.first %}0{% else %}3{% endif %} mb-1">{{ block.year }}</h3>
+          <p class="ge-proy-purpose">{{ block.purpose }}</p>
+          <table class="table table-sm ge-table align-middle">
+            <thead>
+              <tr>
+                <th>Concepto</th>
+                <th class="text-end">
+                  {{ block.wcg_col }}
+                  {% with pill_help=block.wcg_col_help %}{% include "gerencia/_proy_info_pill.html" %}{% endwith %}
+                  <span class="ge-th-sub">referencia contable / motor</span>
+                </th>
+                <th class="text-end">
+                  {{ block.excel_col }}
+                  {% with pill_help=block.excel_col_help %}{% include "gerencia/_proy_info_pill.html" %}{% endwith %}
+                  <span class="ge-th-sub">modelo externo</span>
+                </th>
+                <th class="text-end">
+                  Δ
+                  {% with pill_help="Porcentaje (WCG − Excel) / Excel. Las dos columnas previas ya están en la misma escala." %}{% include "gerencia/_proy_info_pill.html" %}{% endwith %}
+                </th>
+              </tr>
+            </thead>
             <tbody>
               {% for r in block.rows %}
               <tr>
                 <td>{{ r.label }}</td>
                 <td class="text-end">{{ r.wcg }}</td>
                 <td class="text-end">{{ r.excel }}</td>
-                <td class="text-end">{% if r.delta != None %}{{ r.delta|floatformat:1 }}%{% else %}—{% endif %}</td>
+                <td class="text-end">{% if r.delta_display %}{{ r.delta_display }}{% else %}—{% endif %}</td>
               </tr>
               {% endfor %}
             </tbody>
           </table>
+          <div class="ge-proy-takeaway"><strong>Conclusión:</strong> {{ block.takeaway }}</div>
           {% endfor %}
         </div>
       </div>
 
       <div class="row g-3 mb-3">
         <div class="col-md-6">
-          <div class="ge-panel h-100">
-            <div class="ge-panel-h">Resumen anual</div>
-            <div class="ge-panel-b table-responsive">
+          <div class="ge-panel h-100" id="section-summary">
+            <div class="ge-panel-h">2 · Resumen 2026 → 2027</div>
+            <div class="ge-panel-b">
+              <p class="ge-proy-purpose">Trayectoria con los drivers actuales, junto a la meta Excel 2027.</p>
               <table class="table table-sm ge-table">
-                <thead><tr><th></th><th class="text-end">2026 WCG</th><th class="text-end">2027 proy.</th><th class="text-end">Excel 2027</th></tr></thead>
+                <thead><tr><th></th><th class="text-end">2026 WCG<span class="ge-th-sub">cierre {{ board.period_close }} / año</span></th><th class="text-end">2027 proy.</th><th class="text-end">Excel 2027</th></tr></thead>
                 <tbody>
                   {% for r in board.summary_rows %}
                   <tr><td>{{ r.label }}</td><td class="text-end">{{ r.y2026 }}</td><td class="text-end fw-semibold">{{ r.y2027 }}</td><td class="text-end text-muted">{{ r.ref_2027 }}</td></tr>
                   {% endfor %}
                 </tbody>
               </table>
+              <div class="ge-proy-takeaway"><strong>Conclusión:</strong> ¿El salto 2026→2027 es creíble frente a la columna Excel?</div>
             </div>
           </div>
         </div>
         <div class="col-md-6">
-          <div class="ge-panel h-100">
-            <div class="ge-panel-h">Dos formas de calcular utilidad</div>
+          <div class="ge-panel h-100" id="section-methods">
+            <div class="ge-panel-h">3 · Saldo promedio vs cierre</div>
             <div class="ge-panel-b">
-              <p class="small text-muted">{{ board.method_label }} vs {{ board.alt_method_label }}</p>
+              <p class="ge-proy-purpose">{{ board.method_label }} vs {{ board.alt_method_label }} — mismo escenario, otra técnica.</p>
               <table class="table table-sm ge-table mb-0">
-                <thead><tr><th></th><th class="text-end">Seleccionado</th><th class="text-end">Alterno</th></tr></thead>
+                <thead><tr><th></th><th class="text-end">Activo</th><th class="text-end">Alterno</th></tr></thead>
                 <tbody>
                   {% for r in board.compare_methods %}
                   <tr><td>{{ r.label }}</td><td class="text-end fw-semibold">{{ r.primary }}</td><td class="text-end">{{ r.alternate }}</td></tr>
                   {% endfor %}
                 </tbody>
               </table>
+              <div class="ge-proy-takeaway"><strong>Conclusión:</strong> El alterno suele ser más alto (cierre); úsalo para explicar por qué Excel «se ve mejor».</div>
             </div>
           </div>
         </div>
       </div>
 
-      <div class="row g-3 mb-3">
+      <div class="row g-3 mb-3" id="section-charts">
         <div class="col-md-6">
           <div class="ge-panel">
-            <div class="ge-panel-h">Utilidad mensual 2027 (forma triangular)</div>
-            <div class="ge-panel-b"><div class="ge-chart-box"><canvas id="chartUtil2027"></canvas></div></div>
+            <div class="ge-panel-h">4 · Utilidad mensual 2027</div>
+            <div class="ge-panel-b">
+              <p class="ge-proy-purpose small text-muted mb-2">Forma triangular: meses bajos al inicio, más altos al final.</p>
+              <div class="ge-chart-box"><canvas id="chartUtil2027"></canvas></div>
+            </div>
           </div>
         </div>
         <div class="col-md-6">
           <div class="ge-panel">
-            <div class="ge-panel-h">Cartera total · cierre mensual</div>
-            <div class="ge-panel-b"><div class="ge-chart-box"><canvas id="chartCartera2027"></canvas></div></div>
+            <div class="ge-panel-h">4 · Cartera · cierre mensual</div>
+            <div class="ge-panel-b">
+              <p class="ge-proy-purpose small text-muted mb-2">Crecimiento gradual hacia el cierre dic 2027.</p>
+              <div class="ge-chart-box"><canvas id="chartCartera2027"></canvas></div>
+            </div>
           </div>
         </div>
       </div>
 
       {% if board.scenario_compare %}
-      <div class="ge-panel mb-3">
-        <div class="ge-panel-h">Escenarios comparados</div>
+      <div class="ge-panel mb-3" id="section-scenarios">
+        <div class="ge-panel-h">5 · Escenarios comparados</div>
         <div class="ge-panel-b table-responsive">
+          <p class="ge-proy-purpose">Variantes que guardaste con «+ Comparativo».</p>
           <table class="table table-sm ge-table">
             <thead><tr><th>Escenario</th><th class="text-end">Cartera 2027</th><th class="text-end">Ingresos 2027</th><th class="text-end">Utilidad 2027</th></tr></thead>
             <tbody>
@@ -170,13 +224,13 @@
               {% endfor %}
             </tbody>
           </table>
+          <div class="ge-proy-takeaway"><strong>Conclusión:</strong> Elige qué hipótesis presentar al gerente según tolerancia al riesgo.</div>
         </div>
       </div>
       {% endif %}
     </div>
   </form>
   {% endif %}
-
   {% include "includes/report_methodology_footer.html" %}
 </div>
 
