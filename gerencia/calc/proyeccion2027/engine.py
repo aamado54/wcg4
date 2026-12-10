@@ -299,6 +299,11 @@ def run_proyeccion2027(
     preset: str = "base_excel",
     method_override: str | None = None,
     scenarios: list[dict[str, Any]] | None = None,
+    cmp_ref: str = "cierre2026",
+    cmp_focus: str = "current",
+    live_title: str | None = None,
+    live_description: str | None = None,
+    grid_opts: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     if not data.get("periods"):
         return {"status": "empty"}
@@ -454,19 +459,169 @@ def run_proyeccion2027(
         ],
     }
 
-    scenario_rows = []
-    for sc in scenarios or []:
-        sd = {**d, **(sc.get("drivers") or {})}
-        sf = _bu_projection(bases["F"], sd, sc.get("method", method), float(sd["growth_cartera_f"]))
-        sl = _bu_projection(bases["L"], sd, sc.get("method", method), float(sd["growth_cartera_l"]))
-        scenario_rows.append(
-            {
-                "name": sc.get("name", "Escenario"),
-                "cartera_2027": fm((sf["cartera_cierre"] + sl["cartera_cierre"])),
-                "ingresos_2027": fm(sf["ingresos"] + sl["ingresos"]),
-                "util_2027": fm(sf["utilidad"] + sl["utilidad"]),
-            }
-        )
+    from .report_grid import (
+        METRICS,
+        SEGMENTS,
+        _blocks_from_ref_usd,
+        blocks_from_fl_projection,
+        build_detail_grid,
+        default_column_catalog,
+        project_auxiliary_bu,
+    )
+    from .scenarios import build_comparison_tables, build_scenario_catalog, project_2027_blocks
+
+    cierre_vals = {
+        "cartera": actual_2026_t["cartera"],
+        "ingresos": actual_2026_t["ingresos"],
+        "utilidad": actual_2026_t["utilidad"],
+    }
+    to_board_usd = lambda usd: _excel_usd_full_to_board_qtz(usd, fx)
+    ins_aux, inv_aux = project_auxiliary_bu(ref["2026-12"], ref["2027-12"], d, to_board_usd)
+    current_blocks = blocks_from_fl_projection(proj_f, proj_l, ins_aux, inv_aux)
+
+    catalog_ctx = build_scenario_catalog(
+        cierre_2026=cierre_vals,
+        current={
+            "title": live_title,
+            "description": live_description,
+            "preset": preset,
+            "method": method,
+            "values": {
+                "cartera": current_blocks["T"]["saldo"] or proj_t["cartera_cierre"],
+                "ingresos": current_blocks["T"]["ingresos"] or proj_t["ingresos"],
+                "utilidad": current_blocks["T"]["utilidad"] or proj_t["utilidad"],
+            },
+        },
+        saved=scenarios or [],
+        bases=bases,
+        method=method,
+        fm=fm,
+        ref=ref,
+        fx=fx,
+    )
+
+    col_catalog = default_column_catalog(
+        live_title=live_title or "",
+        live_description=live_description or "",
+        saved=scenarios or [],
+    )
+    snap_by_id: dict[str, dict[str, Any]] = {
+        "cierre2026": {
+            "id": "cierre2026",
+            "title": "Cierre dic 2026 (est.)",
+            "description": "Alineado al cierre presentado (base-forecast dic 2026).",
+            "blocks": _blocks_from_ref_usd(ref["2026-12"], to_board_usd),
+        },
+        "excel_2026": {
+            "id": "excel_2026",
+            "title": "Excel · dic 2026",
+            "description": "Columna B · base-forecast.xlsx",
+            "blocks": _blocks_from_ref_usd(ref["2026-12"], to_board_usd),
+        },
+        "current": {
+            "id": "current",
+            "title": live_title or "Simulación en pantalla",
+            "description": live_description or "",
+            "blocks": current_blocks,
+        },
+        "excel_2027": {
+            "id": "excel_2027",
+            "title": "Excel · dic 2027",
+            "description": "Columna D · meta de cierre",
+            "blocks": _blocks_from_ref_usd(ref["2027-12"], to_board_usd),
+        },
+    }
+    for i, sc in enumerate(scenarios or []):
+        sd = {**(sc.get("drivers") or {})}
+        snap_by_id[f"s{i}"] = {
+            "id": f"s{i}",
+            "title": sc.get("title") or sc.get("name") or f"Escenario {i + 1}",
+            "description": sc.get("description") or "",
+            "blocks": project_2027_blocks(
+                bases,
+                sd,
+                str(sc.get("method") or method),
+                str(sc.get("preset") or "base_excel"),
+                ref,
+                fx,
+            ),
+        }
+
+    gopts = grid_opts or {}
+    selected_cols = [c for c in (gopts.get("selected_cols") or ["cierre2026", "current", "excel_2027"]) if c in snap_by_id]
+    if not selected_cols:
+        selected_cols = ["cierre2026", "current", "excel_2027"]
+    snapshots = [snap_by_id[c] for c in selected_cols]
+    detail_grid = build_detail_grid(
+        snapshots=snapshots,
+        mode=gopts.get("mode") or "full",
+        orientation=gopts.get("orientation") or "metric_bu",
+        metric_filter=gopts.get("metric_filter") or "utilidad",
+        focus_seg=gopts.get("focus_seg") or "F",
+        fm=lambda v: _fmt_board(v, ccy, fx),
+        pct_fn=pct,
+    )
+    comparisons = build_comparison_tables(catalog_ctx, cmp_ref, cmp_focus)
+
+    nar = cierre_2026.get("narrative") or {}
+    oct_pct = pct(nar.get("oct_vs_avg_pct")) if nar.get("oct_vs_avg_pct") is not None else None
+
+    dp = drivers_as_pct_display(
+        {k: v for k, v in d.items() if isinstance(v, (int, float))}
+    )
+    controls_rows = [
+        {"label": "Crec. cartera Factoraje", "value": dp["growth_cartera_f"] + " %"},
+        {"label": "Crec. cartera Leasing", "value": dp["growth_cartera_l"] + " %"},
+        {"label": "Tasa activa Factoraje", "value": dp["rate_activa_f"] + " %"},
+        {"label": "Tasa activa Leasing", "value": dp["rate_activa_l"] + " %"},
+        {"label": "Tasa pasiva inversionistas", "value": dp["rate_pasiva_inv"] + " %"},
+        {"label": "Tasa pasiva bancos", "value": dp["rate_pasiva_bancos"] + " %"},
+        {"label": "Crec. overhead", "value": dp["growth_overhead"] + " %"},
+        {"label": "Metodología saldo", "value": "Promedio (diente de sierra)" if method == "avg" else "Cierre"},
+        {"label": "Preset", "value": preset_cfg.get("label", preset)},
+    ]
+
+    story_acts = [
+        {
+            "act": "1",
+            "title": "De enero a octubre — enderezamos el barco",
+            "body": (
+                "El año arrancó difícil: ene–sep muestran presión en márgenes y utilidad. "
+                + (
+                    f"Octubre rompe la tendencia: utilidad del mes "
+                    f"{fm(nar.get('oct_util'))} frente a ~{fm(nar.get('avg_util_pre_oct'))} de media ene–sep "
+                    f"({oct_pct or '—'}). "
+                    if nar.get("oct_util") is not None
+                    else "Octubre es el mes que marca el giro. "
+                )
+                + "Estamos desplegando la estrategia de anclas en factoraje; eso puede cambiar el perfil del negocio en 2027."
+            ),
+        },
+        {
+            "act": "2",
+            "title": "Así cerramos 2026",
+            "body": (
+                "Mes a mes en el gráfico se ve la composición del año —incluido el salto de octubre— "
+                "y el cierre estimado a diciembre con las cifras que ya maneja contabilidad."
+            ),
+        },
+        {
+            "act": "3",
+            "title": "Hacia 2027",
+            "body": (
+                "Con ese cierre como punto de partida, ajustas parámetros de control (panel izquierdo) "
+                "y obtienes el cierre proyectado dic 2027."
+            ),
+        },
+        {
+            "act": "4",
+            "title": "Comparaciones",
+            "body": (
+                "Cuadro detallado (5×5 Excel): elige columnas (cierre, Excel, escenarios) y vista completa, compacta o por línea. "
+                "Abajo, comparativos resumidos vs cierre 2026 y entre escenarios."
+            ),
+        },
+    ]
 
     return {
         "status": "ok",
@@ -474,9 +629,7 @@ def run_proyeccion2027(
         "bu_label": BU_LABEL.get(bu, bu),
         "unit": unit_label(ccy),
         "drivers": d,
-        "drivers_pct": drivers_as_pct_display(
-            {k: v for k, v in d.items() if isinstance(v, (int, float))}
-        ),
+        "drivers_pct": dp,
         "method": method,
         "method_label": "Saldo promedio (diente de sierra)" if method == "avg" else "Saldo de cierre (estilo Excel)",
         "alt_method": alt_method,
@@ -493,9 +646,31 @@ def run_proyeccion2027(
             "2026": _row_vs_targets(actual_2026_t, ref_2026_qtz),
             "2027": _row_vs_targets(proj_2027_t, ref_2027_qtz),
         },
+        "story_acts": story_acts,
+        "controls_rows": controls_rows,
+        "result_2027": {
+            "title": live_title or "Simulación en pantalla",
+            "description": live_description or "",
+            "metrics": [
+                {"label": "Cartera cierre dic 2027", "value": fm(proj_t["cartera_cierre"])},
+                {"label": "Ingresos año 2027", "value": fm(proj_t["ingresos"])},
+                {"label": "Utilidad neta año 2027", "value": fm(proj_t["utilidad"])},
+            ],
+        },
+        "comparisons": comparisons,
+        "detail_grid": detail_grid,
+        "grid_column_catalog": col_catalog,
+        "grid_segments": [{"id": k, "label": v} for k, v in SEGMENTS],
+        "grid_metrics": [{"id": k, "label": v} for k, v in METRICS],
+        "grid_options": {
+            **gopts,
+            "selected_cols": selected_cols,
+        },
         "cierre_2026": {
             "story": cierre_2026.get("story"),
             "last_actual": cierre_2026.get("last_actual_period"),
+            "highlight_period": cierre_2026.get("highlight_period"),
+            "narrative": nar,
             "metrics": [
                 {"label": "Cartera cierre dic (est.)", "value": fm(cierre_dic.get("cartera"))},
                 {"label": "Ingresos año 2026 (est.)", "value": fm(cierre_dic.get("ingresos_anual"))},
@@ -616,7 +791,7 @@ def run_proyeccion2027(
                 "alternate": fm(alt_t["ingresos"]),
             },
         ],
-        "scenario_compare": scenario_rows,
+        "scenario_compare": comparisons.get("catalog", []),
         "charts": {
             "utilidad_mensual": scale_chart(chart_util, fac),
             "cartera_mensual": scale_chart(chart_cartera, fac),

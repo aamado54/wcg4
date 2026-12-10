@@ -138,9 +138,25 @@ def build_cierre_2026(
         ],
     }
 
+    narrative: dict[str, Any] = {}
+    oct_row = by_p.get("2026-10")
+    if oct_row:
+        prior = [by_p[p] for p in months if p in by_p and p < "2026-10" and not by_p[p].get("estimated")]
+        if prior:
+            avg_u = mean(s["utilidad"] for s in prior)
+            avg_m = mean(s["margen_bruto"] for s in prior)
+            u_oct = oct_row["utilidad"]
+            narrative["oct_util"] = u_oct
+            narrative["avg_util_pre_oct"] = avg_u
+            narrative["oct_vs_avg_pct"] = (u_oct - avg_u) / abs(avg_u) if avg_u else None
+            narrative["oct_margen"] = oct_row["margen_bruto"]
+            narrative["avg_margen_pre_oct"] = avg_m
+
     return {
         "status": "ok",
         "last_actual_period": ps[-1],
+        "narrative": narrative,
+        "highlight_period": "2026-10" if oct_row else None,
         "cierre_dic": {
             "period": "2026-12 (est.)",
             "cartera": dec_cartera,

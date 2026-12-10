@@ -492,6 +492,10 @@ def whatif_proyeccion2027(request):
     income_base = drivers.get("income_base", "ytd_avg")
 
     compare_scenarios: list[dict] = list(request.session.get("gerencia_proy2027_compare") or [])
+    cmp_ref = request.GET.get("cmp_ref") or request.POST.get("cmp_ref") or "cierre2026"
+    cmp_focus = request.GET.get("cmp_focus") or request.POST.get("cmp_focus") or "current"
+    live_title = request.session.get("gerencia_proy_live_title") or "Simulación en pantalla"
+    live_description = request.session.get("gerencia_proy_live_desc") or ""
 
     if request.method == "POST":
         drivers = engine.parse_proyeccion_drivers(request.POST)
@@ -504,11 +508,21 @@ def whatif_proyeccion2027(request):
             k: drivers[k] for k in drivers if k in engine.DEFAULT_DRIVERS_2027 or k in ("balance_method", "income_base")
         }
         action = request.POST.get("action") or "run"
+        if action == "set_live_meta":
+            live_title = (request.POST.get("live_title") or "").strip() or live_title
+            live_description = (request.POST.get("live_description") or "").strip()
+            request.session["gerencia_proy_live_title"] = live_title
+            request.session["gerencia_proy_live_desc"] = live_description
+            messages.success(request, "Título y descripción de la simulación actualizados.")
         if action == "add_scenario":
-            name = (request.POST.get("scenario_name") or "").strip() or f"Escenario {len(compare_scenarios) + 1}"
+            title = (request.POST.get("scenario_title") or request.POST.get("scenario_name") or "").strip()
+            title = title or f"Escenario {len(compare_scenarios) + 1}"
+            description = (request.POST.get("scenario_description") or "").strip()
             compare_scenarios = [
                 {
-                    "name": name,
+                    "name": title,
+                    "title": title,
+                    "description": description,
                     "drivers": {k: drivers[k] for k in engine.DEFAULT_DRIVERS_2027},
                     "method": method,
                     "preset": preset,
@@ -516,12 +530,19 @@ def whatif_proyeccion2027(request):
             ] + compare_scenarios
             compare_scenarios = compare_scenarios[:4]
             request.session["gerencia_proy2027_compare"] = compare_scenarios
-            messages.success(request, f"«{name}» añadido al comparativo (máx. 4).")
+            messages.success(request, f"«{title}» añadido al comparativo (máx. 4).")
         elif action == "clear_scenarios":
             compare_scenarios = []
             request.session["gerencia_proy2027_compare"] = compare_scenarios
             messages.info(request, "Comparativo vacío.")
 
+    from gerencia.calc.proyeccion2027.report_grid import parse_grid_options
+
+    grid_opts = parse_grid_options(
+        getlist=request.GET.getlist,
+        get=request.GET.get,
+        default_cols=["cierre2026", "current", "excel_2027"],
+    )
     board = engine.board_proyeccion2027(
         drivers=drivers,
         bu=bu,
@@ -530,6 +551,11 @@ def whatif_proyeccion2027(request):
         preset=preset,
         method_override=method,
         scenarios=compare_scenarios,
+        cmp_ref=cmp_ref,
+        cmp_focus=cmp_focus,
+        live_title=live_title,
+        live_description=live_description,
+        grid_opts=grid_opts,
     )
     return render(
         request,
@@ -548,6 +574,11 @@ def whatif_proyeccion2027(request):
             preset=preset,
             presets=engine.PROYECCION_PRESETS,
             compare_scenarios=compare_scenarios,
+            cmp_ref=cmp_ref,
+            cmp_focus=cmp_focus,
+            live_title=live_title,
+            live_description=live_description,
+            grid_opts=grid_opts,
             whatif_section="proy2027",
             breadcrumbs=_crumbs("What-if", "Proyecciones 2027"),
         ),
