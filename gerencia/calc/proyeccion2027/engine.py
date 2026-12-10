@@ -11,7 +11,11 @@ from ..money import fmt_money, fx_factor, scale_chart, unit_label
 from ..utils import BU_LABEL, kpi_row, pct, rates_from_meta
 from ..whatif import drivers_as_pct_display, parse_pct
 from .cierre2026 import build_cierre_2026
-from .forecast_ref import DEFAULT_DRIVERS_2027, load_forecast_ref_from_disk
+from .forecast_ref import (
+    DEFAULT_DRIVERS_2027,
+    apply_excel_preset_drivers,
+    load_forecast_ref_from_disk,
+)
 
 # La hoja Excel viene en USD enteros; el Centro Gerencial muestra miles (000).
 REF_TO_BOARD = 1.0 / 1000.0
@@ -31,8 +35,9 @@ def _fmt_board(v_qtz_thousands: float | None, ccy: str, fx: float | None) -> str
 
 SCENARIO_PRESETS: dict[str, dict[str, Any]] = {
     "base_excel": {
-        "label": "Drivers forecast (Excel)",
-        "note": "Tasas y crecimientos del modelo contable.",
+        "label": "Excel copy ignore → dic 2027",
+        "note": "Arranca dic 2026 (col. B) y cierra dic 2027 con la meta del Excel (col. D).",
+        "anchor_2027": True,
     },
     "whatif_20": {
         "label": "What-if · cartera +20% (85/15)",
@@ -317,6 +322,7 @@ def run_proyeccion2027(
         income_base = "ytd_avg"
 
     ref = load_forecast_ref_from_disk()
+    d = apply_excel_preset_drivers(d, ref, preset)
     rates_meta = rates_from_meta(data)
     rates = {
         **rates_meta,
@@ -350,16 +356,19 @@ def run_proyeccion2027(
     bases["F"]["captacion_cierre"] = tf["captacion_cierre"] * ratio_f
     bases["L"]["captacion_cierre"] = tl["captacion_cierre"] * ratio_l
 
+    t_cartera = _excel_usd_full_to_board_qtz(tgt26["cartera"], fx)
+    t_ing = _excel_usd_full_to_board_qtz(tgt26["ingresos"], fx)
+    t_util = _excel_usd_full_to_board_qtz(tgt26["utilidad"], fx)
     bases["T"] = {
         "bu": "T",
-        "period_close": cierre_dic.get("period") or "2026-12 (est.)",
+        "period_close": "2026-12 · Excel copy ignore",
         "last_actual_period": cierre_2026.get("last_actual_period"),
-        "cartera_cierre": cierre_dic.get("cartera") or (dec_f + dec_l),
+        "cartera_cierre": t_cartera,
         "captacion_cierre": cierre_dic.get("captacion") or (bases["F"]["captacion_cierre"] + bases["L"]["captacion_cierre"]),
-        "ingresos_anual": cierre_dic.get("ingresos_anual") or _excel_usd_full_to_board_qtz(tgt26["ingresos"], fx),
-        "util_anual": cierre_dic.get("util_anual") or _excel_usd_full_to_board_qtz(tgt26["utilidad"], fx),
+        "ingresos_anual": t_ing,
+        "util_anual": t_util,
         "overhead_mes_ref": tf["overhead_mes_ref"] + tl["overhead_mes_ref"],
-        "income_base_label": "Cierre estimado dic 2026 (modelo + real YTD)",
+        "income_base_label": f"Cierre dic 2026 · {ref.get('sheet') or 'copy ignore'} (col. B)",
         "ytd": {},
     }
 
@@ -378,6 +387,15 @@ def run_proyeccion2027(
 
     proj_f = _bu_projection(bases["F"], d, method, growth_f)
     proj_l = _bu_projection(bases["L"], d, method, growth_l)
+    if preset_cfg.get("anchor_2027"):
+        from .report_grid import anchor_bu_projections_to_ref
+
+        anchor_bu_projections_to_ref(
+            proj_f,
+            proj_l,
+            ref,
+            lambda usd: _excel_usd_full_to_board_qtz(usd, fx),
+        )
     proj_t = {
         "bu": "T",
         "growth": None,
@@ -406,9 +424,9 @@ def run_proyeccion2027(
 
     tgt27 = ref["2027-12"]["T"]
     actual_2026_t = {
-        "cartera": bases["T"]["cartera_cierre"],
-        "ingresos": bases["T"]["ingresos_anual"],
-        "utilidad": bases["T"]["util_anual"],
+        "cartera": t_cartera,
+        "ingresos": t_ing,
+        "utilidad": t_util,
     }
     proj_2027_t = {
         "cartera": proj_t["cartera_cierre"],
@@ -476,8 +494,18 @@ def run_proyeccion2027(
         "utilidad": actual_2026_t["utilidad"],
     }
     to_board_usd = lambda usd: _excel_usd_full_to_board_qtz(usd, fx)
-    ins_aux, inv_aux = project_auxiliary_bu(ref["2026-12"], ref["2027-12"], d, to_board_usd)
-    current_blocks = blocks_from_fl_projection(proj_f, proj_l, ins_aux, inv_aux)
+    anchor_27 = bool(preset_cfg.get("anchor_2027"))
+    ins_aux, inv_aux = project_auxiliary_bu(
+        ref["2026-12"],
+        ref["2027-12"],
+        d,
+        to_board_usd,
+        anchor_ref27=anchor_27,
+    )
+    if anchor_27:
+        current_blocks = _blocks_from_ref_usd(ref["2027-12"], to_board_usd)
+    else:
+        current_blocks = blocks_from_fl_projection(proj_f, proj_l, ins_aux, inv_aux)
 
     catalog_ctx = build_scenario_catalog(
         cierre_2026=cierre_vals,
@@ -509,13 +537,13 @@ def run_proyeccion2027(
         "cierre2026": {
             "id": "cierre2026",
             "title": "Cierre dic 2026 (est.)",
-            "description": "Alineado al cierre presentado (base-forecast dic 2026).",
+            "description": "Hoja copy ignore · columna B (dic 2026).",
             "blocks": _blocks_from_ref_usd(ref["2026-12"], to_board_usd),
         },
         "excel_2026": {
             "id": "excel_2026",
             "title": "Excel · dic 2026",
-            "description": "Columna B · base-forecast.xlsx",
+            "description": "copy ignore · columna B",
             "blocks": _blocks_from_ref_usd(ref["2026-12"], to_board_usd),
         },
         "current": {
@@ -527,7 +555,7 @@ def run_proyeccion2027(
         "excel_2027": {
             "id": "excel_2027",
             "title": "Excel · dic 2027",
-            "description": "Columna D · meta de cierre",
+            "description": "copy ignore · columna D (meta dic 2027)",
             "blocks": _blocks_from_ref_usd(ref["2027-12"], to_board_usd),
         },
     }

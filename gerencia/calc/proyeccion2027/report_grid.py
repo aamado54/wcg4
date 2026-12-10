@@ -142,12 +142,57 @@ def blocks_from_fl_projection(
     return blocks
 
 
+def auxiliary_from_ref_period(
+    ref_period: dict,
+    to_board: Callable[[float], float],
+) -> tuple[dict[str, float | None], dict[str, float | None]]:
+    """Insurance + inversiones tal cual un periodo del Excel (copy ignore)."""
+    ins = ref_period.get("insurance") or {}
+    inv = ref_period.get("investments") or {}
+    inst = float(inv.get("institucionales") or 0)
+    invst = float(inv.get("inversionistas") or 0)
+    cap = float(inv.get("capital_total") or (inst + invst))
+    rb = float(inv.get("rate_inst") or 0.08)
+    ri = float(inv.get("rate_inv") or 0.09)
+    cost = inst * rb + invst * ri
+    insurance = {
+        "saldo": None,
+        "ingresos": to_board(float(ins.get("ingresos") or 0)),
+        "utilidad": to_board(float(ins.get("utilidad") or 0)),
+    }
+    investments = {
+        "saldo": to_board(cap),
+        "ingresos": to_board(-cost),
+        "margen": None,
+        "utilidad": to_board(-cost),
+    }
+    return insurance, investments
+
+
+def anchor_bu_projections_to_ref(
+    proj_f: dict[str, Any],
+    proj_l: dict[str, Any],
+    ref: dict[str, Any],
+    to_board: Callable[[float], float],
+) -> None:
+    """Ajusta proyección F/L al cierre dic 2027 del Excel (columna D)."""
+    for bu, proj in (("F", proj_f), ("L", proj_l)):
+        r = ref["2027-12"][bu]
+        proj["cartera_cierre"] = to_board(float(r["cartera"]))
+        proj["ingresos"] = to_board(float(r["ingresos"]))
+        proj["utilidad"] = to_board(float(r["utilidad"]))
+
+
 def project_auxiliary_bu(
     ref26: dict,
     ref27: dict,
     drivers: dict[str, float],
     to_board: Callable[[float], float],
+    *,
+    anchor_ref27: bool = False,
 ) -> tuple[dict[str, float | None], dict[str, float | None]]:
+    if anchor_ref27:
+        return auxiliary_from_ref_period(ref27, to_board)
     ins26 = ref26.get("insurance") or {}
     ins27 = ref27.get("insurance") or {}
     g_ins = float(drivers.get("growth_cartera_ins") or 0)

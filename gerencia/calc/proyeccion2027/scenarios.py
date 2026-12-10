@@ -46,10 +46,20 @@ def project_2027_blocks(
     from .engine import _bu_projection, _excel_usd_full_to_board_qtz
     from .report_grid import blocks_from_fl_projection, project_auxiliary_bu
 
+    from .engine import SCENARIO_PRESETS
+    from .report_grid import _blocks_from_ref_usd, anchor_bu_projections_to_ref
+
+    preset_cfg = SCENARIO_PRESETS.get(preset, SCENARIO_PRESETS["base_excel"])
     growth_f, growth_l = _growth_for_preset(d, preset, bases)
     pf = _bu_projection(bases["F"], d, method, growth_f)
     pl = _bu_projection(bases["L"], d, method, growth_l)
     to_board = lambda v: _excel_usd_full_to_board_qtz(v, fx)
+    if preset_cfg.get("anchor_2027"):
+        anchor_bu_projections_to_ref(pf, pl, ref, to_board)
+        ins, inv = project_auxiliary_bu(
+            ref["2026-12"], ref["2027-12"], d, to_board, anchor_ref27=True
+        )
+        return _blocks_from_ref_usd(ref["2027-12"], to_board)
     ins, inv = project_auxiliary_bu(ref["2026-12"], ref["2027-12"], d, to_board)
     return blocks_from_fl_projection(pf, pl, ins, inv)
 

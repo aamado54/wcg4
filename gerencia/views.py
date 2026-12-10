@@ -494,7 +494,7 @@ def whatif_proyeccion2027(request):
     compare_scenarios: list[dict] = list(request.session.get("gerencia_proy2027_compare") or [])
     cmp_ref = request.GET.get("cmp_ref") or request.POST.get("cmp_ref") or "cierre2026"
     cmp_focus = request.GET.get("cmp_focus") or request.POST.get("cmp_focus") or "current"
-    live_title = request.session.get("gerencia_proy_live_title") or "Simulación en pantalla"
+    live_title = request.session.get("gerencia_proy_live_title") or "Excel copy ignore → dic 2027"
     live_description = request.session.get("gerencia_proy_live_desc") or ""
 
     if request.method == "POST":
