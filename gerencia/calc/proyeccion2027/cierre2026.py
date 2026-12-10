@@ -169,6 +169,6 @@ def build_cierre_2026(
         "chart": chart,
         "story": (
             f"Real hasta {ps[-1]}; noviembre extrapolado (tendencia reciente); "
-            f"diciembre alineado a copy ignore (Excel) {tgt['cartera']/1e6:.1f}M USD cartera."
+            f"diciembre alineado a ref.Excel {tgt['cartera']/1e6:.1f}M USD cartera."
         ),
     }

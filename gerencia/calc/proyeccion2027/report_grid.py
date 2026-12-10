@@ -446,8 +446,8 @@ def default_column_catalog(
         },
         {
             "id": "excel_2026",
-            "title": "Excel base-forecast · dic 2026",
-            "description": "Columna B del modelo contable.",
+            "title": "ref.Excel · dic 2026",
+            "description": "Columna B · ref.Excel",
         },
         {
             "id": "current",
@@ -456,8 +456,8 @@ def default_column_catalog(
         },
         {
             "id": "excel_2027",
-            "title": "Excel base-forecast · dic 2027",
-            "description": "Columna D (meta de cierre).",
+            "title": "ref.Excel · dic 2027",
+            "description": "Columna D · meta ref.Excel",
         },
     ]
     for i, sc in enumerate(saved):

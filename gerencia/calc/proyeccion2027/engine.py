@@ -36,8 +36,8 @@ def _fmt_board(v_qtz_thousands: float | None, ccy: str, fx: float | None) -> str
 
 SCENARIO_PRESETS: dict[str, dict[str, Any]] = {
     "base_excel": {
-        "label": "Excel copy ignore → dic 2027",
-        "note": "Arranca dic 2026 (col. B) y cierra dic 2027 con la meta del Excel (col. D).",
+        "label": "ref.Excel → dic 2027",
+        "note": "Arranca dic 2026 (col. B) y cierra dic 2027 con la meta ref.Excel (col. D).",
         "anchor_2027": True,
     },
     "whatif_20": {
@@ -366,14 +366,14 @@ def run_proyeccion2027(
     t_util = _excel_usd_full_to_board_qtz(tgt26["utilidad"], fx)
     bases["T"] = {
         "bu": "T",
-        "period_close": "2026-12 · Excel copy ignore",
+        "period_close": "2026-12 · ref.Excel",
         "last_actual_period": cierre_2026.get("last_actual_period"),
         "cartera_cierre": t_cartera,
         "captacion_cierre": cierre_dic.get("captacion") or (bases["F"]["captacion_cierre"] + bases["L"]["captacion_cierre"]),
         "ingresos_anual": t_ing,
         "util_anual": t_util,
         "overhead_mes_ref": tf["overhead_mes_ref"] + tl["overhead_mes_ref"],
-        "income_base_label": f"Cierre dic 2026 · {ref.get('sheet') or 'copy ignore'} (col. B)",
+        "income_base_label": "Cierre dic 2026 · ref.Excel (col. B)",
         "ytd": {},
     }
     bases["_funding_snap"] = funding_snap
@@ -560,13 +560,13 @@ def run_proyeccion2027(
         "cierre2026": {
             "id": "cierre2026",
             "title": "Cierre dic 2026 (est.)",
-            "description": "Hoja copy ignore · columna B (dic 2026).",
+            "description": "ref.Excel · columna B (dic 2026).",
             "blocks": _hybrid_blocks("2026-12"),
         },
         "excel_2026": {
             "id": "excel_2026",
             "title": "Excel · dic 2026",
-            "description": "copy ignore · columna B + fondeo oct",
+            "description": "ref.Excel · columna B + fondeo oct",
             "blocks": _hybrid_blocks("2026-12"),
         },
         "current": {
@@ -578,7 +578,7 @@ def run_proyeccion2027(
         "excel_2027": {
             "id": "excel_2027",
             "title": "Excel · dic 2027",
-            "description": "copy ignore · columna D (meta dic 2027)",
+            "description": "ref.Excel · columna D (meta dic 2027)",
             "blocks": _hybrid_blocks("2027-12"),
         },
     }
@@ -635,26 +635,15 @@ def run_proyeccion2027(
     story_acts = [
         {
             "act": "1",
-            "title": "De enero a octubre — enderezamos el barco",
-            "body": (
-                "El año arrancó difícil: ene–sep muestran presión en márgenes y utilidad. "
-                + (
-                    f"Octubre rompe la tendencia: utilidad del mes "
-                    f"{fm(nar.get('oct_util'))} frente a ~{fm(nar.get('avg_util_pre_oct'))} de media ene–sep "
-                    f"({oct_pct or '—'}). "
-                    if nar.get("oct_util") is not None
-                    else "Octubre es el mes que marca el giro. "
-                )
-                + "La captación vive en inversionistas (preferentes/pagarés) y bancos; el Excel mezcla «inversiones» que aquí no usamos. "
-                "Estrategia anclas en factoraje (Faktorlab) para reducir dependencia de clientes grandes."
-            ),
+            "title": "De enero a octubre",
+            "body": "Meses de ene–sep muestran presión en márgenes y utilidad. Octubre rompe la tendencia y recupera.",
         },
         {
             "act": "2",
-            "title": "Así cerramos 2026",
+            "title": "Cierre 2026",
             "body": (
-                "Mes a mes en el gráfico se ve la composición del año —incluido el salto de octubre— "
-                "y el cierre estimado a diciembre con las cifras que ya maneja contabilidad."
+                "Mes a mes en el gráfico se ve la composición del año —incluido el cambio en octubre— "
+                "y el cierre estimado a diciembre con las cifras que ya se estiman."
             ),
         },
         {

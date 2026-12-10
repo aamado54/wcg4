@@ -494,7 +494,7 @@ def whatif_proyeccion2027(request):
     compare_scenarios: list[dict] = list(request.session.get("gerencia_proy2027_compare") or [])
     cmp_ref = request.GET.get("cmp_ref") or request.POST.get("cmp_ref") or "cierre2026"
     cmp_focus = request.GET.get("cmp_focus") or request.POST.get("cmp_focus") or "current"
-    live_title = request.session.get("gerencia_proy_live_title") or "Excel copy ignore → dic 2027"
+    live_title = request.session.get("gerencia_proy_live_title") or "ref.Excel → dic 2027"
     live_description = request.session.get("gerencia_proy_live_desc") or ""
 
     if request.method == "POST":
@@ -538,9 +538,16 @@ def whatif_proyeccion2027(request):
 
     from gerencia.calc.proyeccion2027.report_grid import parse_grid_options
 
+    def _qp_get(name: str):
+        return request.GET.get(name) or request.POST.get(name)
+
+    def _qp_getlist(name: str):
+        vals = request.GET.getlist(name)
+        return vals if vals else request.POST.getlist(name)
+
     grid_opts = parse_grid_options(
-        getlist=request.GET.getlist,
-        get=request.GET.get,
+        getlist=_qp_getlist,
+        get=_qp_get,
         default_cols=["cierre2026", "current", "excel_2027"],
     )
     board = engine.board_proyeccion2027(

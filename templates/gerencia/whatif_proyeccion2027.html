@@ -38,13 +38,20 @@
   <div class="ge-panel"><div class="ge-panel-b text-muted">Sin datos financieros.</div></div>
   {% else %}
 
-  <form method="post" class="row g-3">
-    {% csrf_token %}
-    <input type="hidden" name="bu" value="{{ bu }}">
-    <input type="hidden" name="cmp_ref" value="{{ cmp_ref }}">
-    <input type="hidden" name="cmp_focus" value="{{ cmp_focus }}">
-
+  <div class="row g-3">
     <div class="col-lg-4">
+      <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="bu" value="{{ bu }}">
+      <input type="hidden" name="cmp_ref" value="{{ cmp_ref }}">
+      <input type="hidden" name="cmp_focus" value="{{ cmp_focus }}">
+      <input type="hidden" name="grid_mode" value="{{ grid_opts.mode }}">
+      <input type="hidden" name="grid_ori" value="{{ grid_opts.orientation }}">
+      <input type="hidden" name="grid_metric" value="{{ grid_opts.metric_filter }}">
+      <input type="hidden" name="grid_seg" value="{{ grid_opts.focus_seg }}">
+      {% for col in grid_opts.selected_cols %}
+      <input type="hidden" name="grid_col" value="{{ col }}">
+      {% endfor %}
       <div class="ge-panel mb-3 sticky-top" style="top:4.5rem; z-index:2;">
         <div class="ge-panel-h">Controles · parámetros</div>
         <div class="ge-panel-b ge-ctrl">
@@ -83,17 +90,18 @@
           {% endif %}
         </div>
       </div>
+      </form>
     </div>
 
     <div class="col-lg-8">
 
       <div class="ge-story-act" id="act-1">
-        <h3>Capítulo {{ board.story_acts.0.act }} — {{ board.story_acts.0.title }}</h3>
+        <h3>{{ board.story_acts.0.act }}. {{ board.story_acts.0.title }}</h3>
         <p>{{ board.story_acts.0.body }}</p>
       </div>
 
       <div class="ge-story-act" id="act-2">
-        <h3>Capítulo {{ board.story_acts.1.act }} — {{ board.story_acts.1.title }}</h3>
+        <h3>{{ board.story_acts.1.act }}. {{ board.story_acts.1.title }}</h3>
         <p>{{ board.story_acts.1.body }}</p>
       </div>
 
@@ -123,7 +131,7 @@
       </div>
 
       <div class="ge-story-act" id="act-3">
-        <h3>Capítulo {{ board.story_acts.2.act }} — {{ board.story_acts.2.title }}</h3>
+        <h3>{{ board.story_acts.2.act }}. {{ board.story_acts.2.title }}</h3>
         <p>{{ board.story_acts.2.body }}</p>
       </div>
 
@@ -151,7 +159,7 @@
       </div>
 
       <div class="ge-story-act" id="act-4">
-        <h3>Capítulo {{ board.story_acts.3.act }} — {{ board.story_acts.3.title }}</h3>
+        <h3>{{ board.story_acts.3.act }}. {{ board.story_acts.3.title }}</h3>
         <p>{{ board.story_acts.3.body }}</p>
       </div>
 
@@ -161,8 +169,9 @@
           <p class="small text-muted mb-2">
             Filas y columnas alineadas a la hoja <strong>2</strong> de base-forecast: Factoraje → Leasing → Insurance → Inversiones → Total.
           </p>
-          <form method="get" class="ge-grid-controls">
+          <form method="get" class="ge-grid-controls" action="{% url 'gerencia:whatif_proyeccion2027' %}#cuadro-detallado">
             <input type="hidden" name="bu" value="{{ bu }}">
+            <input type="hidden" name="preset" value="{{ preset }}">
             <input type="hidden" name="cmp_ref" value="{{ cmp_ref }}">
             <input type="hidden" name="cmp_focus" value="{{ cmp_focus }}">
             <div class="row g-2 mb-2">
@@ -263,11 +272,17 @@
         </div>
       </div>
 
-      <div class="ge-panel mb-3">
+      <div class="ge-panel mb-3" id="comparacion-v2">
         <div class="ge-panel-h">Comparación versión 2 · entre escenarios</div>
         <div class="ge-panel-b">
-          <form method="get" class="row g-2 align-items-end mb-3">
+          <form method="get" class="row g-2 align-items-end mb-3" action="{% url 'gerencia:whatif_proyeccion2027' %}#comparacion-v2">
             <input type="hidden" name="bu" value="{{ bu }}">
+            <input type="hidden" name="preset" value="{{ preset }}">
+            {% for col in grid_opts.selected_cols %}<input type="hidden" name="grid_col" value="{{ col }}">{% endfor %}
+            <input type="hidden" name="grid_mode" value="{{ grid_opts.mode }}">
+            <input type="hidden" name="grid_ori" value="{{ grid_opts.orientation }}">
+            <input type="hidden" name="grid_metric" value="{{ grid_opts.metric_filter }}">
+            <input type="hidden" name="grid_seg" value="{{ grid_opts.focus_seg }}">
             <div class="col-md-5">
               <label class="small">Referencia</label>
               <select class="form-select form-select-sm" name="cmp_ref" onchange="this.form.submit()">
@@ -329,7 +344,7 @@
         </div>
       </details>
     </div>
-  </form>
+  </div>
   {% endif %}
 </div>
 
@@ -337,6 +352,10 @@
 {{ board.cierre_2026.chart|json_script:"proy-chart-cierre2026" }}
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+  if (window.location.hash) {
+    var anchor = document.querySelector(window.location.hash);
+    if (anchor) { anchor.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  }
   if (!window.Chart) return;
   const el = document.getElementById('proy-chart-cierre2026');
   const canvas = document.getElementById('chartCierre2026');
