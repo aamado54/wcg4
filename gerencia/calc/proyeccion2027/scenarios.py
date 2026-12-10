@@ -44,7 +44,7 @@ def project_2027_blocks(
     fx: float | None,
 ) -> dict[str, dict[str, float | None]]:
     from .engine import _bu_projection, _excel_usd_full_to_board_qtz
-    from .report_grid import blocks_from_fl_projection, project_auxiliary_bu
+    from .report_grid import blocks_from_fl_projection
 
     from .engine import SCENARIO_PRESETS
     from .funding import _scale_funding, funding_segment_blocks

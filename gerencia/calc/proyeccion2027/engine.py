@@ -735,15 +735,15 @@ def run_proyeccion2027(
             {
                 "year": "2026 · cierre para la empresa",
                 "wcg_col": "Cierre estimado dic 2026",
-                "excel_col": "Excel base-forecast · dic 2026",
+                "excel_col": "ref.Excel · dic 2026",
                 "wcg_col_help": (
                     "Lo que presentas al directorio: diciembre estimado. "
                     f"Meses reales hasta {cierre_2026.get('last_actual_period')}; "
-                    "noviembre extrapolado; diciembre y totales de año alineados al modelo base-forecast "
+                    "noviembre extrapolado; diciembre y totales de año alineados a ref.Excel "
                     "(cifras ya conocidas por contabilidad). Punto de partida para proyectar 2027."
                 ),
                 "excel_col_help": (
-                    "Columnas B de base-forecast.xlsx (USD totales del modelo contable). "
+                    "Columna B de ref.Excel (USD totales del modelo contable). "
                     "Misma escala que la columna WCG según Q/$ arriba (miles QTZ o miles USD)."
                 ),
                 "purpose": "¿Los datos vivos y el modelo de contabilidad hablan de órdenes de magnitud parecidas antes de proyectar?",
@@ -757,7 +757,7 @@ def run_proyeccion2027(
             {
                 "year": "2027 · meta de cierre",
                 "wcg_col": "Motor What-if 2027",
-                "excel_col": "Excel base-forecast · dic 2027",
+                "excel_col": "ref.Excel · dic 2027",
                 "wcg_col_help": (
                     "Resultado de los drivers actuales (crecimiento, tasas, saldo promedio o cierre). "
                     "Es el escenario que puedes ajustar en vivo."
@@ -807,7 +807,7 @@ def run_proyeccion2027(
                 "id": "calibrate",
                 "step": "2",
                 "title": "Cuadre con Excel",
-                "purpose": "Confirmar que el cierre estimado coincide ~con base-forecast.",
+                "purpose": "Confirmar que el cierre estimado coincide ~con ref.Excel.",
                 "direction": "Si cuadra, pasa a drivers y proyección 2027.",
             },
             {
