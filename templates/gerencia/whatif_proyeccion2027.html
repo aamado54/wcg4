@@ -5,7 +5,9 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
 <style>
   .ge-proy-flag { font-size: 0.72rem; font-weight: 600; color: #1e4d3a; background: #e8f3ec; border-radius: 999px; padding: 0.2rem 0.55rem; }
-  .ge-chart-box { position: relative; height: 240px; }
+  .ge-chart-box { position: relative; height: 280px; }
+  .ge-cierre-hero .metric-val { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; }
+  .ge-cierre-hero .metric-lab { font-size: 0.72rem; color: #5a6b63; text-transform: uppercase; letter-spacing: 0.04em; }
   .ge-proy-guide {
     border-left: 3px solid #1e4d3a;
     padding: 0.5rem 0 0.5rem 0.75rem;
@@ -108,9 +110,28 @@
 
     <div class="col-lg-8">
 
+      <div class="ge-panel mb-3 ge-cierre-hero" id="section-cierre2026">
+        <div class="ge-panel-h">1 · Cierre 2026 estimado · para la presentación</div>
+        <div class="ge-panel-b">
+          <p class="ge-proy-purpose mb-2">{{ board.cierre_2026.story }} Real hasta <strong>{{ board.cierre_2026.last_actual }}</strong>; nov extrapolado; dic con cifras del modelo.</p>
+          <div class="row g-3 mb-3">
+            {% for m in board.cierre_2026.metrics %}
+            <div class="col-md-4">
+              <div class="metric-lab">{{ m.label }}</div>
+              <div class="metric-val">{{ m.value }}</div>
+            </div>
+            {% endfor %}
+          </div>
+          <div class="ge-panel-h border-0 ps-0 pt-0" style="font-size:0.85rem;">Evolución mensual 2026 · mismo estilo que Intermediación</div>
+          <p class="small text-muted mb-1">Puntos <strong>nov–dic</strong> = estimado (no hay cierre contable publicado aún en esos meses).</p>
+          <div class="ge-chart-box"><canvas id="chartCierre2026"></canvas></div>
+          <div class="ge-proy-takeaway mt-2"><strong>Mensaje al directorio:</strong> así cierra el año; lo siguiente es hacia dónde vamos en 2027 con los parámetros del panel.</div>
+        </div>
+      </div>
+
       <div class="ge-panel mb-3" id="section-calibrate">
         <div class="ge-panel-h d-flex align-items-center flex-wrap gap-1">
-          <span>1 · Calibración vs modelo Excel</span>
+          <span>2 · Cuadre con modelo Excel</span>
         </div>
         <div class="ge-panel-b table-responsive">
           <p class="ge-proy-purpose mb-2">Cruza lo que dice contabilidad en wcg.lol con <code>base-forecast.xlsx</code>. Mismas unidades en ambas columnas ({{ board.unit }}).</p>
@@ -156,7 +177,7 @@
       <div class="row g-3 mb-3">
         <div class="col-md-6">
           <div class="ge-panel h-100" id="section-summary">
-            <div class="ge-panel-h">2 · Resumen 2026 → 2027</div>
+            <div class="ge-panel-h">3 · Resumen 2026 → 2027</div>
             <div class="ge-panel-b">
               <p class="ge-proy-purpose">Trayectoria con los drivers actuales, junto a la meta Excel 2027.</p>
               <table class="table table-sm ge-table">
@@ -173,7 +194,7 @@
         </div>
         <div class="col-md-6">
           <div class="ge-panel h-100" id="section-methods">
-            <div class="ge-panel-h">3 · Saldo promedio vs cierre</div>
+            <div class="ge-panel-h">4 · Saldo promedio vs cierre (técnica)</div>
             <div class="ge-panel-b">
               <p class="ge-proy-purpose">{{ board.method_label }} vs {{ board.alt_method_label }} — mismo escenario, otra técnica.</p>
               <table class="table table-sm ge-table mb-0">
@@ -185,27 +206,6 @@
                 </tbody>
               </table>
               <div class="ge-proy-takeaway"><strong>Conclusión:</strong> El alterno suele ser más alto (cierre); úsalo para explicar por qué Excel «se ve mejor».</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="row g-3 mb-3" id="section-charts">
-        <div class="col-md-6">
-          <div class="ge-panel">
-            <div class="ge-panel-h">4 · Utilidad mensual 2027</div>
-            <div class="ge-panel-b">
-              <p class="ge-proy-purpose small text-muted mb-2">Forma triangular: meses bajos al inicio, más altos al final.</p>
-              <div class="ge-chart-box"><canvas id="chartUtil2027"></canvas></div>
-            </div>
-          </div>
-        </div>
-        <div class="col-md-6">
-          <div class="ge-panel">
-            <div class="ge-panel-h">4 · Cartera · cierre mensual</div>
-            <div class="ge-panel-b">
-              <p class="ge-proy-purpose small text-muted mb-2">Crecimiento gradual hacia el cierre dic 2027.</p>
-              <div class="ge-chart-box"><canvas id="chartCartera2027"></canvas></div>
             </div>
           </div>
         </div>
@@ -235,33 +235,47 @@
 </div>
 
 {% if board.status == "ok" %}
-{{ board.charts.utilidad_mensual|json_script:"proy-chart-util" }}
-{{ board.charts.cartera_mensual|json_script:"proy-chart-cartera" }}
+{{ board.cierre_2026.chart|json_script:"proy-chart-cierre2026" }}
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   if (!window.Chart) return;
-  function mk(id, dataId, yTitle) {
-    const el = document.getElementById(dataId);
-    if (!el) return;
-    const spec = JSON.parse(el.textContent);
-    const canvas = document.getElementById(id);
-    if (!canvas) return;
-    new Chart(canvas.getContext('2d'), {
-      type: 'line',
-      data: spec,
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: {
-          y: { ticks: { maxTicksLimit: 5 }, title: { display: !!yTitle, text: yTitle } },
-          x: { grid: { display: false } }
-        }
-      }
+  const el = document.getElementById('proy-chart-cierre2026');
+  const canvas = document.getElementById('chartCierre2026');
+  if (!el || !canvas) return;
+  const spec = JSON.parse(el.textContent);
+  const estimated = spec.estimated || [];
+  delete spec.estimated;
+  const pointStyle = estimated.map(function (e) { return e ? 'triangle' : 'circle'; });
+  const pointRadius = estimated.map(function (e) { return e ? 6 : 3; });
+  spec.datasets.forEach(function (ds) {
+    ds.pointStyle = pointStyle.slice();
+    ds.pointRadius = pointRadius.slice();
+    ds.pointBackgroundColor = estimated.map(function (e, i) {
+      return e ? '#c9a227' : ds.borderColor;
     });
-  }
-  mk('chartUtil2027', 'proy-chart-util', '{{ board.unit }}');
-  mk('chartCartera2027', 'proy-chart-cartera', '{{ board.unit }}');
+  });
+  new Chart(canvas.getContext('2d'), {
+    type: 'line',
+    data: spec,
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { labels: { font: { size: 11 } } },
+        title: {
+          display: true,
+          text: '▲ nov–dic estimado · ● meses con dato contable',
+          font: { size: 11 },
+          color: '#5a6b63'
+        }
+      },
+      scales: {
+        y: { title: { display: true, text: 'Coloc./Capt. ({{ board.unit }})', font: { size: 10 } }, ticks: { font: { size: 10 } } },
+        y1: { position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'Margen/Util. ({{ board.unit }})', font: { size: 10 } }, ticks: { font: { size: 10 } } }
+      }
+    }
+  });
 });
 </script>
 {% endif %}
