@@ -108,6 +108,15 @@
             </div>
             {% endfor %}
           </div>
+          {% if board.funding_oct %}
+          <div class="ge-proy-takeaway mb-2">
+            <strong>Película a lo grande · {{ board.funding_oct.period }}</strong> —
+            Cartera {{ board.funding_oct.cartera }} · Captación {{ board.funding_oct.captacion }}
+            (inversionistas {{ board.funding_oct.inversionistas }} · bancos {{ board.funding_oct.bancos }}).
+            Overhead admin. mes {{ board.funding_oct.overhead_mes }}.
+            <span class="text-muted d-block mt-1">{{ board.funding_oct.note }}</span>
+          </div>
+          {% endif %}
           <p class="small text-muted mb-1">Evolución 2026 (estilo Intermediación). Resalto en <strong>octubre</strong> si hay dato; ▲ nov–dic estimado.</p>
           <div class="ge-chart-box"><canvas id="chartCierre2026"></canvas></div>
         </div>

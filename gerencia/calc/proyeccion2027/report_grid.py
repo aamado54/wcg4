@@ -9,7 +9,7 @@ SEGMENTS: list[tuple[str, str]] = [
     ("F", "Factoraje"),
     ("L", "Leasing"),
     ("I", "Insurance"),
-    ("V", "Inversiones"),
+    ("V", "Fondeo"),
     ("T", "Total"),
 ]
 
@@ -27,8 +27,23 @@ def _margin(util: float | None, ing: float | None) -> float | None:
     return util / ing
 
 
+def recompute_total_block(blocks: dict[str, dict[str, float | None]]) -> None:
+    """Total WCG: cartera F+L; ingresos/util suman F+L+Insurance+fondeo."""
+    t_saldo = (blocks["F"]["saldo"] or 0) + (blocks["L"]["saldo"] or 0)
+    t_ing = sum(blocks[s]["ingresos"] or 0 for s in ("F", "L", "I", "V"))
+    t_util = sum(blocks[s]["utilidad"] or 0 for s in ("F", "L", "I", "V"))
+    blocks["T"].update(
+        {
+            "saldo": t_saldo,
+            "ingresos": t_ing,
+            "utilidad": t_util,
+            "margen": _margin(t_util, t_ing),
+        }
+    )
+
+
 def _blocks_from_ref_usd(ref_period: dict, to_board: Callable[[float], float]) -> dict[str, dict[str, float | None]]:
-    """Bloques por segmento a partir de FORECAST_REF / xlsx (USD → miles board)."""
+    """Bloques F/L/I/T desde Excel; V (fondeo) se reemplaza con funding.py."""
     t = ref_period.get("T") or {}
     f = ref_period.get("F") or {}
     le = ref_period.get("L") or {}
@@ -73,10 +88,10 @@ def _blocks_from_ref_usd(ref_period: dict, to_board: Callable[[float], float]) -
             "utilidad": to_board(i_util),
         },
         "V": {
-            "saldo": to_board(cap),
-            "ingresos": to_board(-cost),
+            "saldo": None,
+            "ingresos": None,
             "margen": None,
-            "utilidad": to_board(-cost),
+            "utilidad": None,
         },
         "T": {
             "saldo": t_c,
@@ -85,13 +100,34 @@ def _blocks_from_ref_usd(ref_period: dict, to_board: Callable[[float], float]) -
             "utilidad": to_board(float(t.get("utilidad") or 0)),
         },
     }
-    util_sum = (blocks["F"]["utilidad"] or 0) + (blocks["L"]["utilidad"] or 0) + (blocks["I"]["utilidad"] or 0) + (blocks["V"]["utilidad"] or 0)
-    verify = ref_period.get("verify_util_total")
-    if verify is not None:
-        blocks["T"]["utilidad"] = to_board(float(verify))
-    elif blocks["T"]["utilidad"] is None or abs((blocks["T"]["utilidad"] or 0) - util_sum) > 1e-6:
-        blocks["T"]["utilidad"] = util_sum
     return blocks
+
+
+def apply_wcg_funding_block(
+    blocks: dict[str, dict[str, float | None]],
+    funding_v: dict[str, float | None],
+) -> dict[str, dict[str, float | None]]:
+    blocks = {**blocks, "V": {k: funding_v.get(k) for k in ("saldo", "ingresos", "margen", "utilidad")}}
+    recompute_total_block(blocks)
+    return blocks
+
+
+def blocks_operating_plus_funding(
+    ref_period: dict,
+    to_board: Callable[[float], float],
+    cartera_f: float,
+    cartera_l: float,
+    snap: dict,
+    drivers: dict[str, float],
+    *,
+    bank_trend: float = 0.85,
+) -> dict[str, dict[str, float | None]]:
+    from .funding import _scale_funding, funding_segment_blocks
+
+    base = _blocks_from_ref_usd(ref_period, to_board)
+    scaled = _scale_funding(snap, cartera_f, cartera_l, bank_trend=bank_trend)
+    fv = funding_segment_blocks(scaled, drivers)
+    return apply_wcg_funding_block(base, fv)
 
 
 def blocks_from_fl_projection(
@@ -242,8 +278,8 @@ FULL_ROW_SPEC: list[dict[str, Any]] = [
     {"section": "Insurance", "label": "Comisiones", "seg": "I", "metric": "ingresos"},
     {"section": "Insurance", "label": "Margen neto", "seg": "I", "metric": "margen", "is_margin": True},
     {"section": "Insurance", "label": "Utilidad neta", "seg": "I", "metric": "utilidad"},
-    {"section": "Inversiones", "label": "Capital levantado total", "seg": "V", "metric": "saldo"},
-    {"section": "Inversiones", "label": "Costo de las inversiones", "seg": "V", "metric": "ingresos", "expense": True},
+    {"section": "Fondeo", "label": "Fondeo necesario (inv. + bancos)", "seg": "V", "metric": "saldo"},
+    {"section": "Fondeo", "label": "Costo financiero (inversionistas + bancos)", "seg": "V", "metric": "ingresos", "expense": True},
     {"section": "TOTAL", "label": "Utilidad neta", "seg": "T", "metric": "utilidad", "total_only": True},
 ]
 

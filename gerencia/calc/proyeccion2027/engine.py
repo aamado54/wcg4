@@ -11,6 +11,7 @@ from ..money import fmt_money, fx_factor, scale_chart, unit_label
 from ..utils import BU_LABEL, kpi_row, pct, rates_from_meta
 from ..whatif import drivers_as_pct_display, parse_pct
 from .cierre2026 import build_cierre_2026
+from .funding import funding_snapshot
 from .forecast_ref import (
     DEFAULT_DRIVERS_2027,
     apply_excel_preset_drivers,
@@ -338,6 +339,10 @@ def run_proyeccion2027(
     cierre_2026 = build_cierre_2026(data, rates, ref, fx)
     cierre_dic = cierre_2026.get("cierre_dic") or {}
 
+    oct_period = _latest_in_year(data, "2026") or "2026-10"
+    funding_snap = funding_snapshot(data, oct_period)
+    bank_trend = 0.85
+
     bases: dict[str, dict] = {}
     for b in ("F", "L"):
         b6 = _annualize_2026(data, b, rates, income_base)
@@ -371,6 +376,8 @@ def run_proyeccion2027(
         "income_base_label": f"Cierre dic 2026 · {ref.get('sheet') or 'copy ignore'} (col. B)",
         "ytd": {},
     }
+    bases["_funding_snap"] = funding_snap
+    bases["_bank_trend"] = bank_trend
 
     preset_cfg = SCENARIO_PRESETS.get(preset, SCENARIO_PRESETS["base_excel"])
     growth_f = float(d["growth_cartera_f"])
@@ -477,14 +484,15 @@ def run_proyeccion2027(
         ],
     }
 
+    from .funding import _scale_funding, funding_segment_blocks
     from .report_grid import (
         METRICS,
         SEGMENTS,
-        _blocks_from_ref_usd,
         blocks_from_fl_projection,
+        blocks_operating_plus_funding,
         build_detail_grid,
         default_column_catalog,
-        project_auxiliary_bu,
+        recompute_total_block,
     )
     from .scenarios import build_comparison_tables, build_scenario_catalog, project_2027_blocks
 
@@ -495,17 +503,32 @@ def run_proyeccion2027(
     }
     to_board_usd = lambda usd: _excel_usd_full_to_board_qtz(usd, fx)
     anchor_27 = bool(preset_cfg.get("anchor_2027"))
-    ins_aux, inv_aux = project_auxiliary_bu(
-        ref["2026-12"],
-        ref["2027-12"],
-        d,
-        to_board_usd,
-        anchor_ref27=anchor_27,
-    )
+
+    def _hybrid_blocks(period_key: str, cf: float | None = None, cl: float | None = None):
+        rp = ref[period_key]
+        cfa = cf if cf is not None else to_board_usd(rp["F"]["cartera"])
+        cla = cl if cl is not None else to_board_usd(rp["L"]["cartera"])
+        return blocks_operating_plus_funding(
+            rp, to_board_usd, cfa, cla, funding_snap, d, bank_trend=bank_trend
+        )
+
     if anchor_27:
-        current_blocks = _blocks_from_ref_usd(ref["2027-12"], to_board_usd)
+        current_blocks = _hybrid_blocks("2027-12")
     else:
-        current_blocks = blocks_from_fl_projection(proj_f, proj_l, ins_aux, inv_aux)
+        scaled = _scale_funding(
+            funding_snap,
+            proj_f["cartera_cierre"],
+            proj_l["cartera_cierre"],
+            bank_trend=bank_trend,
+        )
+        fv = funding_segment_blocks(scaled, d)
+        ins = {
+            "saldo": None,
+            "ingresos": to_board_usd(ref["2027-12"]["insurance"]["ingresos"]),
+            "utilidad": to_board_usd(ref["2027-12"]["insurance"]["utilidad"]),
+        }
+        current_blocks = blocks_from_fl_projection(proj_f, proj_l, ins, fv)
+        recompute_total_block(current_blocks)
 
     catalog_ctx = build_scenario_catalog(
         cierre_2026=cierre_vals,
@@ -538,13 +561,13 @@ def run_proyeccion2027(
             "id": "cierre2026",
             "title": "Cierre dic 2026 (est.)",
             "description": "Hoja copy ignore · columna B (dic 2026).",
-            "blocks": _blocks_from_ref_usd(ref["2026-12"], to_board_usd),
+            "blocks": _hybrid_blocks("2026-12"),
         },
         "excel_2026": {
             "id": "excel_2026",
             "title": "Excel · dic 2026",
-            "description": "copy ignore · columna B",
-            "blocks": _blocks_from_ref_usd(ref["2026-12"], to_board_usd),
+            "description": "copy ignore · columna B + fondeo oct",
+            "blocks": _hybrid_blocks("2026-12"),
         },
         "current": {
             "id": "current",
@@ -556,7 +579,7 @@ def run_proyeccion2027(
             "id": "excel_2027",
             "title": "Excel · dic 2027",
             "description": "copy ignore · columna D (meta dic 2027)",
-            "blocks": _blocks_from_ref_usd(ref["2027-12"], to_board_usd),
+            "blocks": _hybrid_blocks("2027-12"),
         },
     }
     for i, sc in enumerate(scenarios or []):
@@ -622,7 +645,8 @@ def run_proyeccion2027(
                     if nar.get("oct_util") is not None
                     else "Octubre es el mes que marca el giro. "
                 )
-                + "Estamos desplegando la estrategia de anclas en factoraje; eso puede cambiar el perfil del negocio en 2027."
+                + "La captación vive en inversionistas (preferentes/pagarés) y bancos; el Excel mezcla «inversiones» que aquí no usamos. "
+                "Estrategia anclas en factoraje (Faktorlab) para reducir dependencia de clientes grandes."
             ),
         },
         {
@@ -693,6 +717,18 @@ def run_proyeccion2027(
         "grid_options": {
             **gopts,
             "selected_cols": selected_cols,
+        },
+        "funding_oct": {
+            "period": funding_snap["period"],
+            "cartera": fm(funding_snap["cartera_t"]),
+            "captacion": fm(funding_snap["capt_t"]),
+            "inversionistas": fm(funding_snap["inversionistas_f"] + funding_snap["inversionistas_l"]),
+            "bancos": fm(funding_snap["bancos_f"] + funding_snap["bancos_l"]),
+            "overhead_mes": fm(funding_snap["overhead_mes_t"]),
+            "note": (
+                "Referencia oct 2026 en libros WCG: fondeo = preferentes (301010106) + pasivo bancario; "
+                "no usa «capital levantado» del Excel. Bancos ~15% menos al proyectar (más inversionistas)."
+            ),
         },
         "cierre_2026": {
             "story": cierre_2026.get("story"),

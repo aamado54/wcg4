@@ -47,21 +47,39 @@ def project_2027_blocks(
     from .report_grid import blocks_from_fl_projection, project_auxiliary_bu
 
     from .engine import SCENARIO_PRESETS
-    from .report_grid import _blocks_from_ref_usd, anchor_bu_projections_to_ref
+    from .funding import _scale_funding, funding_segment_blocks
+    from .report_grid import blocks_operating_plus_funding, blocks_from_fl_projection, recompute_total_block
 
     preset_cfg = SCENARIO_PRESETS.get(preset, SCENARIO_PRESETS["base_excel"])
+    snap = bases.get("_funding_snap") or {}
+    bank_trend = float(bases.get("_bank_trend") or 0.85)
+    to_board = lambda v: _excel_usd_full_to_board_qtz(v, fx)
+
+    if preset_cfg.get("anchor_2027") and snap:
+        rp = ref["2027-12"]
+        return blocks_operating_plus_funding(
+            rp,
+            to_board,
+            to_board(rp["F"]["cartera"]),
+            to_board(rp["L"]["cartera"]),
+            snap,
+            d,
+            bank_trend=bank_trend,
+        )
+
     growth_f, growth_l = _growth_for_preset(d, preset, bases)
     pf = _bu_projection(bases["F"], d, method, growth_f)
     pl = _bu_projection(bases["L"], d, method, growth_l)
-    to_board = lambda v: _excel_usd_full_to_board_qtz(v, fx)
-    if preset_cfg.get("anchor_2027"):
-        anchor_bu_projections_to_ref(pf, pl, ref, to_board)
-        ins, inv = project_auxiliary_bu(
-            ref["2026-12"], ref["2027-12"], d, to_board, anchor_ref27=True
-        )
-        return _blocks_from_ref_usd(ref["2027-12"], to_board)
-    ins, inv = project_auxiliary_bu(ref["2026-12"], ref["2027-12"], d, to_board)
-    return blocks_from_fl_projection(pf, pl, ins, inv)
+    scaled = _scale_funding(snap, pf["cartera_cierre"], pl["cartera_cierre"], bank_trend=bank_trend)
+    fv = funding_segment_blocks(scaled, d)
+    ins = {
+        "saldo": None,
+        "ingresos": to_board(ref["2027-12"]["insurance"]["ingresos"]),
+        "utilidad": to_board(ref["2027-12"]["insurance"]["utilidad"]),
+    }
+    blocks = blocks_from_fl_projection(pf, pl, ins, fv)
+    recompute_total_block(blocks)
+    return blocks
 
 
 def project_2027_totals(
