@@ -1,0 +1,214 @@
+{% extends "base_wcg.html" %}
+{% block title %}Proyecciones 2027 — What-if{% endblock %}
+{% block extra_head %}
+{% include "gerencia/_styles.html" %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+<style>
+  .ge-proy-flag { font-size: 0.72rem; font-weight: 600; color: #1e4d3a; background: #e8f3ec; border-radius: 999px; padding: 0.2rem 0.55rem; }
+  .ge-chart-box { position: relative; height: 240px; }
+</style>
+{% endblock %}
+{% block content %}
+{% include "includes/report_notes_styles.html" %}
+<div class="ge-wrap mx-auto mt-2 mb-4">
+  <div class="mb-2">
+    <div class="ge-kicker">Centro Gerencial · What-if</div>
+    <div class="d-flex align-items-center flex-wrap gap-2 ge-title-row">
+      <h1 class="ge-title mb-0">Proyecciones 2027</h1>
+      <span class="ge-proy-flag">beta · carpeta proyeccion2027</span>
+      {% include "includes/report_info_btn.html" %}
+    </div>
+    <p class="ge-sub">{% if board.story %}{{ board.story }}{% endif %} · {{ board.unit }}</p>
+  </div>
+  {% include "gerencia/_nav.html" %}
+  {% include "gerencia/_whatif_subnav.html" %}
+
+  {% if board.status != "ok" %}
+  <div class="ge-panel"><div class="ge-panel-b text-muted">Sin datos financieros.</div></div>
+  {% else %}
+  <form method="post" class="row g-3 mt-1">
+    {% csrf_token %}
+    <input type="hidden" name="bu" value="{{ bu }}">
+
+    <div class="col-lg-4">
+      <div class="ge-panel mb-3">
+        <div class="ge-panel-h">Escenario</div>
+        <div class="ge-panel-b ge-ctrl">
+          {% for key, meta in presets.items %}
+          <label class="d-flex gap-2 mb-2 small">
+            <input type="radio" name="preset" value="{{ key }}" {% if preset == key %}checked{% endif %}>
+            <span><strong>{{ meta.label }}</strong><br><span class="text-muted">{{ meta.note }}</span></span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="ge-panel mb-3">
+        <div class="ge-panel-h">Metodología</div>
+        <div class="ge-panel-b ge-ctrl">
+          <label class="small">Base ingresos 2026</label>
+          <select class="form-select form-select-sm mb-2" name="income_base">
+            <option value="ytd_avg" {% if drivers.income_base == "ytd_avg" %}selected{% endif %}>Promedio mensual (recomendado)</option>
+            <option value="last_month" {% if drivers.income_base == "last_month" %}selected{% endif %}>Último mes × 12</option>
+          </select>
+          <label class="small">Cartera / captación en proyección</label>
+          <select class="form-select form-select-sm" name="balance_method">
+            <option value="avg" {% if drivers.balance_method == "avg" %}selected{% endif %}>Saldo promedio (diente de sierra)</option>
+            <option value="closing" {% if drivers.balance_method == "closing" %}selected{% endif %}>Saldo de cierre (Excel)</option>
+          </select>
+          <p class="small text-muted mt-2 mb-0">{{ board.method_label }}</p>
+        </div>
+      </div>
+
+      <div class="ge-panel">
+        <div class="ge-panel-h">Drivers</div>
+        <div class="ge-panel-b ge-ctrl">
+          <div class="mb-2"><label>Crec. cartera Factoraje</label><div class="ge-pct-wrap"><input class="form-control form-control-sm ge-yellow" name="growth_cartera_f" value="{{ drivers_pct.growth_cartera_f }}"><span class="ge-pct-suf">%</span></div></div>
+          <div class="mb-2"><label>Crec. cartera Leasing</label><div class="ge-pct-wrap"><input class="form-control form-control-sm ge-yellow" name="growth_cartera_l" value="{{ drivers_pct.growth_cartera_l }}"><span class="ge-pct-suf">%</span></div></div>
+          <div class="mb-2"><label>Crec. comisiones Insurance</label><div class="ge-pct-wrap"><input class="form-control form-control-sm ge-yellow" name="growth_cartera_ins" value="{{ drivers_pct.growth_cartera_ins }}"><span class="ge-pct-suf">%</span></div></div>
+          <div class="mb-2"><label>Crec. captación inversiones</label><div class="ge-pct-wrap"><input class="form-control form-control-sm ge-yellow" name="growth_captacion_inv" value="{{ drivers_pct.growth_captacion_inv }}"><span class="ge-pct-suf">%</span></div></div>
+          <div class="mb-2"><label>Tasa activa Factoraje</label><div class="ge-pct-wrap"><input class="form-control form-control-sm ge-yellow" name="rate_activa_f" value="{{ drivers_pct.rate_activa_f }}"><span class="ge-pct-suf">%</span></div></div>
+          <div class="mb-2"><label>Tasa activa Leasing</label><div class="ge-pct-wrap"><input class="form-control form-control-sm ge-yellow" name="rate_activa_l" value="{{ drivers_pct.rate_activa_l }}"><span class="ge-pct-suf">%</span></div></div>
+          <div class="mb-2"><label>Tasa pasiva inversionistas</label><div class="ge-pct-wrap"><input class="form-control form-control-sm ge-yellow" name="rate_pasiva_inv" value="{{ drivers_pct.rate_pasiva_inv }}"><span class="ge-pct-suf">%</span></div></div>
+          <div class="mb-2"><label>Tasa pasiva bancos</label><div class="ge-pct-wrap"><input class="form-control form-control-sm ge-yellow" name="rate_pasiva_bancos" value="{{ drivers_pct.rate_pasiva_bancos }}"><span class="ge-pct-suf">%</span></div></div>
+          <div class="mb-3"><label>Crec. overhead</label><div class="ge-pct-wrap"><input class="form-control form-control-sm ge-yellow" name="growth_overhead" value="{{ drivers_pct.growth_overhead }}"><span class="ge-pct-suf">%</span></div></div>
+          <div class="d-flex flex-wrap gap-2">
+            <button class="btn btn-sm btn-primary" type="submit" name="action" value="run">Calcular 2027</button>
+            <button class="btn btn-sm btn-outline-secondary" type="submit" name="action" value="add_scenario">+ Comparativo</button>
+          </div>
+          <div class="mt-2">
+            <input class="form-control form-control-sm" name="scenario_name" placeholder="Nombre escenario comparativo">
+          </div>
+          {% if compare_scenarios %}
+          <button class="btn btn-sm btn-link text-muted px-0 mt-2" type="submit" name="action" value="clear_scenarios">Vaciar comparativo</button>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-8">
+      <div class="ge-panel mb-3">
+        <div class="ge-panel-h">WCG vs modelo Excel (base-forecast)</div>
+        <div class="ge-panel-b table-responsive">
+          {% for block in board.validation_display %}
+          <h3 class="h6 mt-{% if forloop.first %}0{% else %}3{% endif %}">{{ block.year }}</h3>
+          <table class="table table-sm ge-table">
+            <thead><tr><th>Concepto</th><th class="text-end">WCG datos</th><th class="text-end">Excel</th><th class="text-end">Δ</th></tr></thead>
+            <tbody>
+              {% for r in block.rows %}
+              <tr>
+                <td>{{ r.label }}</td>
+                <td class="text-end">{{ r.wcg }}</td>
+                <td class="text-end">{{ r.excel }}</td>
+                <td class="text-end">{% if r.delta != None %}{{ r.delta|floatformat:1 }}%{% else %}—{% endif %}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          <div class="ge-panel h-100">
+            <div class="ge-panel-h">Resumen anual</div>
+            <div class="ge-panel-b table-responsive">
+              <table class="table table-sm ge-table">
+                <thead><tr><th></th><th class="text-end">2026 WCG</th><th class="text-end">2027 proy.</th><th class="text-end">Excel 2027</th></tr></thead>
+                <tbody>
+                  {% for r in board.summary_rows %}
+                  <tr><td>{{ r.label }}</td><td class="text-end">{{ r.y2026 }}</td><td class="text-end fw-semibold">{{ r.y2027 }}</td><td class="text-end text-muted">{{ r.ref_2027 }}</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="ge-panel h-100">
+            <div class="ge-panel-h">Dos formas de calcular utilidad</div>
+            <div class="ge-panel-b">
+              <p class="small text-muted">{{ board.method_label }} vs {{ board.alt_method_label }}</p>
+              <table class="table table-sm ge-table mb-0">
+                <thead><tr><th></th><th class="text-end">Seleccionado</th><th class="text-end">Alterno</th></tr></thead>
+                <tbody>
+                  {% for r in board.compare_methods %}
+                  <tr><td>{{ r.label }}</td><td class="text-end fw-semibold">{{ r.primary }}</td><td class="text-end">{{ r.alternate }}</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          <div class="ge-panel">
+            <div class="ge-panel-h">Utilidad mensual 2027 (forma triangular)</div>
+            <div class="ge-panel-b"><div class="ge-chart-box"><canvas id="chartUtil2027"></canvas></div></div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="ge-panel">
+            <div class="ge-panel-h">Cartera total · cierre mensual</div>
+            <div class="ge-panel-b"><div class="ge-chart-box"><canvas id="chartCartera2027"></canvas></div></div>
+          </div>
+        </div>
+      </div>
+
+      {% if board.scenario_compare %}
+      <div class="ge-panel mb-3">
+        <div class="ge-panel-h">Escenarios comparados</div>
+        <div class="ge-panel-b table-responsive">
+          <table class="table table-sm ge-table">
+            <thead><tr><th>Escenario</th><th class="text-end">Cartera 2027</th><th class="text-end">Ingresos 2027</th><th class="text-end">Utilidad 2027</th></tr></thead>
+            <tbody>
+              {% for s in board.scenario_compare %}
+              <tr><td>{{ s.name }}</td><td class="text-end">{{ s.cartera_2027 }}</td><td class="text-end">{{ s.ingresos_2027 }}</td><td class="text-end fw-semibold">{{ s.util_2027 }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </form>
+  {% endif %}
+
+  {% include "includes/report_methodology_footer.html" %}
+</div>
+
+{% if board.status == "ok" %}
+{{ board.charts.utilidad_mensual|json_script:"proy-chart-util" }}
+{{ board.charts.cartera_mensual|json_script:"proy-chart-cartera" }}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  if (!window.Chart) return;
+  function mk(id, dataId, yTitle) {
+    const el = document.getElementById(dataId);
+    if (!el) return;
+    const spec = JSON.parse(el.textContent);
+    const canvas = document.getElementById(id);
+    if (!canvas) return;
+    new Chart(canvas.getContext('2d'), {
+      type: 'line',
+      data: spec,
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { ticks: { maxTicksLimit: 5 }, title: { display: !!yTitle, text: yTitle } },
+          x: { grid: { display: false } }
+        }
+      }
+    });
+  }
+  mk('chartUtil2027', 'proy-chart-util', '{{ board.unit }}');
+  mk('chartCartera2027', 'proy-chart-cartera', '{{ board.unit }}');
+});
+</script>
+{% endif %}
+{% endblock %}

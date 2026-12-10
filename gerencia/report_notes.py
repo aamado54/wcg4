@@ -66,6 +66,19 @@ def gerencia_page_report_notes(
                 ),
             }
         )
+        notes.append(
+            {
+                "id": "ge_proy2027",
+                "title": "Proyecciones 2027 (beta)",
+                "body": (
+                    "Ingresos 2026 desde promedio mensual del año (no el pico de un solo mes). "
+                    "Balance de partida: último cierre disponible. Proyección mensual con saldo "
+                    "promedio (diente de sierra) o saldo de cierre (como Excel). "
+                    "Columna Excel = base-forecast.xlsx en miles USD. "
+                    "Quitar el módulo: borrar gerencia/calc/proyeccion2027/ y rutas whatif/proyeccion-2027/."
+                ),
+            }
+        )
     if page_key == "intermediacion":
         notes.append(
             {

@@ -17,6 +17,12 @@ from .liquidez import build_estructura_board, build_liquidez_board
 from .utils import rates_from_meta
 from .pasivas_growth import build_pasivas_growth_board
 from .whatif import DEFAULT_DRIVERS, drivers_as_pct_display, format_pct, parse_pct, run_whatif
+from .proyeccion2027 import (
+    DEFAULT_DRIVERS_2027,
+    SCENARIO_PRESETS as PROYECCION_PRESETS,
+    parse_proyeccion_drivers,
+    run_proyeccion2027,
+)
 from .escenarios import (
     BASE_PRESETS as ESCENARIO_BASE_PRESETS,
     DRIVER_FIELDS as ESCENARIO_DRIVER_FIELDS,
@@ -74,6 +80,10 @@ def board_whatif(**kwargs) -> dict[str, Any]:
     return run_whatif(load_finance(), **kwargs)
 
 
+def board_proyeccion2027(**kwargs) -> dict[str, Any]:
+    return run_proyeccion2027(load_finance(), **kwargs)
+
+
 def board_escenario_nov2026(**kwargs) -> dict[str, Any]:
     return build_nov2026_board(load_finance(), **kwargs)
 
@@ -121,6 +131,11 @@ __all__ = [
     "board_comando",
     "board_pasivas_growth",
     "board_whatif",
+    "board_proyeccion2027",
+    "DEFAULT_DRIVERS_2027",
+    "PROYECCION_PRESETS",
+    "parse_proyeccion_drivers",
+    "run_proyeccion2027",
     "board_escenario_nov2026",
     "board_trimestral",
     "default_shocks",

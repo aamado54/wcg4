@@ -213,6 +213,12 @@ class GerenciaViewTests(TestCase):
         resp = self.client.get(reverse("gerencia:whatif"))
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, "Comparar con anterior")
+        self.assertContains(resp, "Proyecciones 2027")
+
+    def test_whatif_proyeccion2027_200(self):
+        resp = self.client.get(reverse("gerencia:whatif_proyeccion2027"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "base-forecast")
 
     def test_config_strict(self):
         resp = self.client.get(reverse("gerencia:config"))

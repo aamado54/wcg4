@@ -476,6 +476,85 @@ def whatif(request):
 
 
 @risk_gerencia_required
+@require_http_methods(["GET", "POST"])
+def whatif_proyeccion2027(request):
+    bu = _bu(request)
+    ccy = _ccy(request)
+    fx = _fx()
+    drivers = dict(engine.DEFAULT_DRIVERS_2027)
+    saved = request.session.get("gerencia_proy2027_drivers")
+    if isinstance(saved, dict):
+        drivers.update(saved)
+    preset = request.GET.get("preset") or request.POST.get("preset") or "base_excel"
+    if preset not in engine.PROYECCION_PRESETS:
+        preset = "base_excel"
+    method = drivers.get("balance_method", "avg")
+    income_base = drivers.get("income_base", "ytd_avg")
+
+    compare_scenarios: list[dict] = list(request.session.get("gerencia_proy2027_compare") or [])
+
+    if request.method == "POST":
+        drivers = engine.parse_proyeccion_drivers(request.POST)
+        method = str(drivers.get("balance_method") or "avg")
+        income_base = str(drivers.get("income_base") or "ytd_avg")
+        preset = request.POST.get("preset") or preset
+        if preset not in engine.PROYECCION_PRESETS:
+            preset = "base_excel"
+        request.session["gerencia_proy2027_drivers"] = {
+            k: drivers[k] for k in drivers if k in engine.DEFAULT_DRIVERS_2027 or k in ("balance_method", "income_base")
+        }
+        action = request.POST.get("action") or "run"
+        if action == "add_scenario":
+            name = (request.POST.get("scenario_name") or "").strip() or f"Escenario {len(compare_scenarios) + 1}"
+            compare_scenarios = [
+                {
+                    "name": name,
+                    "drivers": {k: drivers[k] for k in engine.DEFAULT_DRIVERS_2027},
+                    "method": method,
+                    "preset": preset,
+                }
+            ] + compare_scenarios
+            compare_scenarios = compare_scenarios[:4]
+            request.session["gerencia_proy2027_compare"] = compare_scenarios
+            messages.success(request, f"«{name}» añadido al comparativo (máx. 4).")
+        elif action == "clear_scenarios":
+            compare_scenarios = []
+            request.session["gerencia_proy2027_compare"] = compare_scenarios
+            messages.info(request, "Comparativo vacío.")
+
+    board = engine.board_proyeccion2027(
+        drivers=drivers,
+        bu=bu,
+        ccy=ccy,
+        fx=fx,
+        preset=preset,
+        method_override=method,
+        scenarios=compare_scenarios,
+    )
+    return render(
+        request,
+        "gerencia/whatif_proyeccion2027.html",
+        _page(
+            request,
+            "whatif",
+            board=board,
+            bu=bu,
+            drivers=drivers,
+            drivers_pct={
+                k: engine.format_pct(v)
+                for k, v in drivers.items()
+                if isinstance(v, (int, float))
+            },
+            preset=preset,
+            presets=engine.PROYECCION_PRESETS,
+            compare_scenarios=compare_scenarios,
+            whatif_section="proy2027",
+            breadcrumbs=_crumbs("What-if", "Proyecciones 2027"),
+        ),
+    )
+
+
+@risk_gerencia_required
 def load_scenario(request, pk: int):
     sc = get_object_or_404(GerenciaScenario, pk=pk)
     request.session["gerencia_whatif"] = {

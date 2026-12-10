@@ -1,0 +1,572 @@
+"""Proyección anual 2027 — base promedio 2026 vs cierre; calibración forecast.xlsx."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from ..accounts import div_pref_ytd, preferentes_stock
+from ..indices import derived_metrics
+from ..intermediacion import _intermediation_slice, _rates_for_bu
+from ..money import fmt_money, fx_factor, scale_chart, unit_label
+from ..utils import BU_LABEL, kpi_row, rates_from_meta
+from ..whatif import drivers_as_pct_display, parse_pct
+from .forecast_ref import DEFAULT_DRIVERS_2027, load_forecast_ref_from_disk
+
+# La hoja Excel viene en USD enteros; el Centro Gerencial muestra miles (000).
+REF_TO_BOARD = 1.0 / 1000.0
+
+
+def _ref_display_amount(v_usd_full: float, ccy: str, fx: float | None) -> float:
+    v = float(v_usd_full) * REF_TO_BOARD
+    if (ccy or "GTQ").upper() == "GTQ" and fx and fx > 0:
+        return v * float(fx)
+    return v
+
+
+SCENARIO_PRESETS: dict[str, dict[str, Any]] = {
+    "base_excel": {
+        "label": "Drivers forecast (Excel)",
+        "note": "Tasas y crecimientos del modelo contable.",
+    },
+    "whatif_20": {
+        "label": "What-if · cartera +20% (85/15)",
+        "note": "Cartera total WCG +20%; mix 85% factoraje / 15% leasing.",
+        "override_mix": True,
+        "total_growth": 0.20,
+        "mix_f": 0.85,
+        "mix_l": 0.15,
+    },
+}
+
+
+def _periods_year(data: dict, year: str) -> list[str]:
+    return [p for p in data.get("periods") or [] if str(p).startswith(year)]
+
+
+def _latest_in_year(data: dict, year: str) -> str | None:
+    ps = _periods_year(data, year)
+    return ps[-1] if ps else None
+
+
+def _scale_usd(values: dict[str, float], factor: float) -> dict[str, float]:
+    return {k: v * factor for k, v in values.items()}
+
+
+def _closing_metrics(
+    data: dict,
+    bu: str,
+    period: str,
+    rates: dict,
+) -> dict[str, float]:
+    prev_idx = (data.get("periods") or []).index(period) if period in (data.get("periods") or []) else -1
+    prev = (data.get("periods") or [])[prev_idx - 1] if prev_idx > 0 else None
+    prev_m = {}
+    if prev:
+        row = kpi_row(data, bu, prev)
+        prev_m = derived_metrics(
+            row,
+            bu,
+            prev,
+            rates,
+            inv_proxy=preferentes_stock(data, bu, prev),
+            div_ytd=div_pref_ytd(data, bu, prev),
+        )
+    sl = _intermediation_slice(
+        data,
+        bu,
+        period,
+        rates,
+        "gerencial",
+        prev_period=prev,
+        prev_util_c=prev_m.get("utilidades"),
+        prev_util_g=prev_m.get("util_gerencial"),
+    )
+    activa, pasiva = _rates_for_bu(data, bu, period, rates)
+    return {
+        "cartera": sl["colocaciones"],
+        "captacion": sl["captaciones"],
+        "ingresos_mes": sl["productos"],
+        "util_mes": sl["utilidad"],
+        "overhead_mes": sl["overhead_neto"],
+        "tasa_activa": activa,
+        "tasa_pasiva": pasiva,
+    }
+
+
+def _ytd_metrics(data: dict, bu: str, year: str, rates: dict) -> dict[str, float]:
+    ps = _periods_year(data, year)
+    if not ps:
+        return {"months": 0, "ingresos_ytd": 0.0, "util_ytd": 0.0, "avg_cartera": 0.0, "avg_ingresos_mes": 0.0}
+    carteras = []
+    ing = 0.0
+    util = 0.0
+    prev = None
+    prev_uc = prev_ug = None
+    for p in ps:
+        row = kpi_row(data, bu, p)
+        pm = derived_metrics(
+            row,
+            bu,
+            p,
+            rates,
+            inv_proxy=preferentes_stock(data, bu, p),
+            div_ytd=div_pref_ytd(data, bu, p),
+        ) if prev else {}
+        sl = _intermediation_slice(
+            data,
+            bu,
+            p,
+            rates,
+            "gerencial",
+            prev_period=prev,
+            prev_util_c=pm.get("utilidades") if prev else None,
+            prev_util_g=pm.get("util_gerencial") if prev else None,
+        )
+        carteras.append(sl["colocaciones"])
+        ing += sl["productos"]
+        util += sl["utilidad"]
+        prev = p
+        prev_uc = sl["util_contable"]
+        prev_ug = sl["util_gerencial"]
+    n_m = len(ps)
+    return {
+        "months": n_m,
+        "ingresos_ytd": ing,
+        "util_ytd": util,
+        "avg_cartera": sum(carteras) / n_m,
+        "avg_ingresos_mes": ing / n_m,
+        "avg_util_mes": util / n_m,
+        "last_period": ps[-1],
+    }
+
+
+def _annualize_2026(data: dict, bu: str, rates: dict, income_base: str) -> dict[str, Any]:
+    ytd = _ytd_metrics(data, bu, "2026", rates)
+    latest = _latest_in_year(data, "2026") or (data.get("periods") or [""])[-1]
+    close = _closing_metrics(data, bu, latest, rates)
+    months = int(ytd["months"] or 1)
+    if income_base == "last_month":
+        ingresos_ann = close["ingresos_mes"] * 12.0
+        util_ann = close["util_mes"] * 12.0
+        base_label = f"Último mes ({latest}) × 12"
+    else:
+        ingresos_ann = ytd["ingresos_ytd"] * (12.0 / months) if months else 0.0
+        util_ann = ytd["util_ytd"] * (12.0 / months) if months else 0.0
+        base_label = f"Promedio {months} meses 2026 (anualizado)"
+    return {
+        "period_close": latest,
+        "cartera_cierre": close["cartera"],
+        "captacion_cierre": close["captacion"],
+        "ingresos_anual": ingresos_ann,
+        "util_anual": util_ann,
+        "overhead_mes_ref": close["overhead_mes"],
+        "tasa_activa": close["tasa_activa"],
+        "tasa_pasiva": close["tasa_pasiva"],
+        "income_base_label": base_label,
+        "ytd": ytd,
+    }
+
+
+def _monthly_path_cartera(c0: float, growth: float, months: int = 12) -> list[float]:
+    """Cartera al cierre de cada mes (índice 0 = fin mes 1)."""
+    out = []
+    for m in range(1, months + 1):
+        out.append(c0 * ((1.0 + growth) ** (m / months)))
+    return out
+
+
+def _sum_monthly_income(
+    c0: float,
+    growth: float,
+    rate_activa: float,
+    method: str,
+    capt0: float,
+    rate_pasiva: float,
+    overhead_month0: float,
+    overhead_growth: float,
+) -> dict[str, float]:
+    months = 12
+    cartera_prev = c0
+    capt_prev = capt0
+    cap_g = growth * 0.85
+    prod = cost = oh = 0.0
+    for m in range(1, months + 1):
+        cartera_end = c0 * ((1.0 + growth) ** (m / months))
+        capt_end = capt0 * ((1.0 + cap_g) ** (m / months))
+        if method == "closing":
+            cartera_eff = cartera_end
+            capt_eff = capt_end
+        else:
+            cartera_eff = 0.5 * (cartera_prev + cartera_end)
+            capt_eff = 0.5 * (capt_prev + capt_end)
+        prod += cartera_eff * rate_activa / 12.0
+        cost += capt_eff * rate_pasiva / 12.0
+        oh += overhead_month0 * ((1.0 + overhead_growth) ** (m / months))
+        cartera_prev = cartera_end
+        capt_prev = capt_end
+    return {
+        "ingresos": prod,
+        "costos": cost,
+        "overhead": oh,
+        "utilidad": prod - cost - oh,
+        "cartera_cierre": cartera_end,
+        "captacion_cierre": capt_end,
+    }
+
+
+def _bu_projection(
+    base: dict[str, Any],
+    drivers: dict[str, float],
+    method: str,
+    growth_override: float | None = None,
+) -> dict[str, Any]:
+    bu = base["bu"]
+    g = growth_override
+    if g is None:
+        g = float(drivers["growth_cartera_f"] if bu == "F" else drivers["growth_cartera_l"])
+    rate_a = float(drivers["rate_activa_f"] if bu == "F" else drivers["rate_activa_l"])
+    rate_p = 0.55 * float(drivers["rate_pasiva_bancos"]) + 0.45 * float(drivers["rate_pasiva_inv"])
+    oh0 = max(base["overhead_mes_ref"], 0.0)
+    out = _sum_monthly_income(
+        base["cartera_cierre"],
+        g,
+        rate_a,
+        method,
+        base["captacion_cierre"],
+        rate_p,
+        oh0,
+        float(drivers["growth_overhead"]),
+    )
+    return {
+        "bu": bu,
+        "growth": g,
+        "rate_activa": rate_a,
+        "rate_pasiva": rate_p,
+        **out,
+        "base_2026": base,
+    }
+
+
+def _pct_delta(actual: float | None, target: float | None) -> float | None:
+    if actual is None or target is None or target == 0:
+        return None
+    return (actual - target) / abs(target)
+
+
+def _row_vs_targets(actual: dict[str, float], targets: dict[str, float]) -> dict[str, Any]:
+    return {
+        "cartera_act": actual.get("cartera"),
+        "cartera_tgt": targets.get("cartera"),
+        "ingresos_act": actual.get("ingresos"),
+        "ingresos_tgt": targets.get("ingresos"),
+        "util_act": actual.get("utilidad"),
+        "util_tgt": targets.get("utilidad"),
+        "delta_cartera": _pct_delta(actual.get("cartera"), targets.get("cartera")),
+        "delta_ingresos": _pct_delta(actual.get("ingresos"), targets.get("ingresos")),
+        "delta_util": _pct_delta(actual.get("utilidad"), targets.get("utilidad")),
+    }
+
+
+def run_proyeccion2027(
+    data: dict,
+    drivers: dict[str, float] | None = None,
+    bu: str = "T",
+    ccy: str = "GTQ",
+    fx: float | None = None,
+    preset: str = "base_excel",
+    method_override: str | None = None,
+    scenarios: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    if not data.get("periods"):
+        return {"status": "empty"}
+
+    d = {**DEFAULT_DRIVERS_2027, **(drivers or {})}
+    method = method_override or str(d.get("balance_method") or "avg")
+    if method not in ("avg", "closing"):
+        method = "avg"
+    income_base = str(d.get("income_base") or "ytd_avg")
+    if income_base not in ("ytd_avg", "last_month"):
+        income_base = "ytd_avg"
+
+    ref = load_forecast_ref_from_disk()
+    rates_meta = rates_from_meta(data)
+    rates = {
+        **rates_meta,
+        "activa_f": float(d["rate_activa_f"]),
+        "activa_l": float(d["rate_activa_l"]),
+        "pasiva_inv_f": float(d["rate_pasiva_inv"]),
+        "pasiva_inv_l": float(d["rate_pasiva_inv"]),
+        "pasiva_bancos_f": float(d["rate_pasiva_bancos"]),
+        "pasiva_bancos_l": float(d["rate_pasiva_bancos"]),
+    }
+
+    bases: dict[str, dict] = {}
+    for b in ("F", "L"):
+        b6 = _annualize_2026(data, b, rates, income_base)
+        b6["bu"] = b
+        bases[b] = b6
+
+    # Total WCG
+    tf = bases["F"]
+    tl = bases["L"]
+    bases["T"] = {
+        "bu": "T",
+        "period_close": tf["period_close"],
+        "cartera_cierre": tf["cartera_cierre"] + tl["cartera_cierre"],
+        "captacion_cierre": tf["captacion_cierre"] + tl["captacion_cierre"],
+        "ingresos_anual": tf["ingresos_anual"] + tl["ingresos_anual"],
+        "util_anual": tf["util_anual"] + tl["util_anual"],
+        "overhead_mes_ref": tf["overhead_mes_ref"] + tl["overhead_mes_ref"],
+        "income_base_label": tf["income_base_label"],
+        "ytd": {},
+    }
+
+    preset_cfg = SCENARIO_PRESETS.get(preset, SCENARIO_PRESETS["base_excel"])
+    growth_f = float(d["growth_cartera_f"])
+    growth_l = float(d["growth_cartera_l"])
+    if preset_cfg.get("override_mix"):
+        gtot = float(preset_cfg.get("total_growth", 0.20))
+        mix_f = float(preset_cfg.get("mix_f", 0.85))
+        mix_l = float(preset_cfg.get("mix_l", 0.15))
+        c0 = bases["T"]["cartera_cierre"]
+        target_f = c0 * (1 + gtot) * mix_f
+        target_l = c0 * (1 + gtot) * mix_l
+        growth_f = target_f / bases["F"]["cartera_cierre"] - 1 if bases["F"]["cartera_cierre"] else gtot
+        growth_l = target_l / bases["L"]["cartera_cierre"] - 1 if bases["L"]["cartera_cierre"] else gtot
+
+    proj_f = _bu_projection(bases["F"], d, method, growth_f)
+    proj_l = _bu_projection(bases["L"], d, method, growth_l)
+    proj_t = {
+        "bu": "T",
+        "growth": None,
+        "ingresos": proj_f["ingresos"] + proj_l["ingresos"],
+        "costos": proj_f["costos"] + proj_l["costos"],
+        "overhead": proj_f["overhead"] + proj_l["overhead"],
+        "utilidad": proj_f["utilidad"] + proj_l["utilidad"],
+        "cartera_cierre": proj_f["cartera_cierre"] + proj_l["cartera_cierre"],
+        "captacion_cierre": proj_f["captacion_cierre"] + proj_l["captacion_cierre"],
+    }
+
+    # Método alterno (para switch comparativo)
+    alt_method = "closing" if method == "avg" else "avg"
+    alt_f = _bu_projection(bases["F"], d, alt_method, growth_f)
+    alt_l = _bu_projection(bases["L"], d, alt_method, growth_l)
+    alt_t = {
+        "ingresos": alt_f["ingresos"] + alt_l["ingresos"],
+        "utilidad": alt_f["utilidad"] + alt_l["utilidad"],
+        "cartera_cierre": alt_f["cartera_cierre"] + alt_l["cartera_cierre"],
+    }
+
+    fac = fx_factor(ccy, fx)
+    fm = lambda v: fmt_money(v, ccy, fx)
+
+    tgt26 = ref["2026-12"]["T"]
+    tgt27 = ref["2027-12"]["T"]
+    actual_2026_t = {
+        "cartera": bases["T"]["cartera_cierre"],
+        "ingresos": bases["T"]["ingresos_anual"],
+        "utilidad": bases["T"]["util_anual"],
+    }
+    proj_2027_t = {
+        "cartera": proj_t["cartera_cierre"],
+        "ingresos": proj_t["ingresos"],
+        "utilidad": proj_t["utilidad"],
+    }
+    ref_2026_cmp = {k: _ref_display_amount(tgt26[k], ccy, fx) for k in ("cartera", "ingresos", "utilidad")}
+    ref_2027_cmp = {k: _ref_display_amount(tgt27[k], ccy, fx) for k in ("cartera", "ingresos", "utilidad")}
+
+    labels_m = [f"Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"]
+    monthly_util = []
+    monthly_cartera = []
+    c0t = bases["T"]["cartera_cierre"]
+    g_t = 0.6 * growth_f + 0.4 * growth_l
+    prev_c = c0t
+    for m in range(1, 13):
+        c_end = c0t * ((1.0 + g_t) ** (m / 12.0))
+        c_eff = (prev_c + c_end) / 2 if method == "avg" else c_end
+        u_piece = c_eff * (0.6 * float(d["rate_activa_f"]) + 0.4 * float(d["rate_activa_l"])) / 12.0 * 0.35
+        monthly_util.append(u_piece)
+        monthly_cartera.append(c_end)
+        prev_c = c_end
+
+    chart_util = {
+        "labels": labels_m,
+        "datasets": [
+            {
+                "label": f"Utilidad mensual ({method})",
+                "data": monthly_util,
+                "borderColor": "#1e4d3a",
+                "backgroundColor": "rgba(30, 77, 58, 0.15)",
+                "fill": True,
+                "tension": 0.35,
+            }
+        ],
+    }
+    chart_cartera = {
+        "labels": labels_m,
+        "datasets": [
+            {
+                "label": "Cartera cierre mes",
+                "data": monthly_cartera,
+                "borderColor": "#2f6fab",
+                "backgroundColor": "rgba(47, 111, 171, 0.12)",
+                "fill": True,
+                "tension": 0.35,
+            }
+        ],
+    }
+
+    scenario_rows = []
+    for sc in scenarios or []:
+        sd = {**d, **(sc.get("drivers") or {})}
+        sf = _bu_projection(bases["F"], sd, sc.get("method", method), float(sd["growth_cartera_f"]))
+        sl = _bu_projection(bases["L"], sd, sc.get("method", method), float(sd["growth_cartera_l"]))
+        scenario_rows.append(
+            {
+                "name": sc.get("name", "Escenario"),
+                "cartera_2027": fm((sf["cartera_cierre"] + sl["cartera_cierre"])),
+                "ingresos_2027": fm(sf["ingresos"] + sl["ingresos"]),
+                "util_2027": fm(sf["utilidad"] + sl["utilidad"]),
+            }
+        )
+
+    return {
+        "status": "ok",
+        "bu": bu,
+        "bu_label": BU_LABEL.get(bu, bu),
+        "unit": unit_label(ccy),
+        "drivers": d,
+        "drivers_pct": drivers_as_pct_display(
+            {k: v for k, v in d.items() if isinstance(v, (int, float))}
+        ),
+        "method": method,
+        "method_label": "Saldo promedio (diente de sierra)" if method == "avg" else "Saldo de cierre (estilo Excel)",
+        "alt_method": alt_method,
+        "alt_method_label": "Saldo de cierre (estilo Excel)" if method == "avg" else "Saldo promedio (diente de sierra)",
+        "income_base": income_base,
+        "preset": preset,
+        "preset_label": preset_cfg.get("label", preset),
+        "base_2026": bases.get(bu, bases["T"]),
+        "projections": {"F": proj_f, "L": proj_l, "T": proj_t},
+        "alt_projection_t": alt_t,
+        "validation": {
+            "2026": _row_vs_targets(actual_2026_t, ref_2026_cmp),
+            "2027": _row_vs_targets(proj_2027_t, ref_2027_cmp),
+        },
+        "validation_display": [
+            {
+                "year": "2026",
+                "rows": [
+                    {
+                        "label": "Cartera cierre",
+                        "wcg": fm(actual_2026_t["cartera"]),
+                        "excel": fm(ref_2026_cmp["cartera"]),
+                        "delta": _pct_delta(actual_2026_t["cartera"], ref_2026_cmp["cartera"]),
+                    },
+                    {
+                        "label": "Ingresos año",
+                        "wcg": fm(actual_2026_t["ingresos"]),
+                        "excel": fm(ref_2026_cmp["ingresos"]),
+                        "delta": _pct_delta(actual_2026_t["ingresos"], ref_2026_cmp["ingresos"]),
+                    },
+                    {
+                        "label": "Utilidad neta año",
+                        "wcg": fm(actual_2026_t["utilidad"]),
+                        "excel": fm(ref_2026_cmp["utilidad"]),
+                        "delta": _pct_delta(actual_2026_t["utilidad"], ref_2026_cmp["utilidad"]),
+                    },
+                ],
+            },
+            {
+                "year": "2027",
+                "rows": [
+                    {
+                        "label": "Cartera cierre",
+                        "wcg": fm(proj_2027_t["cartera"]),
+                        "excel": fm(ref_2027_cmp["cartera"]),
+                        "delta": _pct_delta(proj_2027_t["cartera"], ref_2027_cmp["cartera"]),
+                    },
+                    {
+                        "label": "Ingresos año",
+                        "wcg": fm(proj_2027_t["ingresos"]),
+                        "excel": fm(ref_2027_cmp["ingresos"]),
+                        "delta": _pct_delta(proj_2027_t["ingresos"], ref_2027_cmp["ingresos"]),
+                    },
+                    {
+                        "label": "Utilidad neta año",
+                        "wcg": fm(proj_2027_t["utilidad"]),
+                        "excel": fm(ref_2027_cmp["utilidad"]),
+                        "delta": _pct_delta(proj_2027_t["utilidad"], ref_2027_cmp["utilidad"]),
+                    },
+                ],
+            },
+        ],
+        "summary_rows": [
+            {
+                "label": "Cartera cierre",
+                "y2026": fm(bases["T"]["cartera_cierre"]),
+                "y2027": fm(proj_t["cartera_cierre"]),
+                "ref_2026": fm(ref_2026_cmp["cartera"]),
+                "ref_2027": fm(ref_2027_cmp["cartera"]),
+            },
+            {
+                "label": "Ingresos (año)",
+                "y2026": fm(bases["T"]["ingresos_anual"]),
+                "y2027": fm(proj_t["ingresos"]),
+                "ref_2026": fm(ref_2026_cmp["ingresos"]),
+                "ref_2027": fm(ref_2027_cmp["ingresos"]),
+            },
+            {
+                "label": "Utilidad neta (año)",
+                "y2026": fm(bases["T"]["util_anual"]),
+                "y2027": fm(proj_t["utilidad"]),
+                "ref_2026": fm(ref_2026_cmp["utilidad"]),
+                "ref_2027": fm(ref_2027_cmp["utilidad"]),
+            },
+        ],
+        "compare_methods": [
+            {
+                "label": "Utilidad 2027",
+                "primary": fm(proj_t["utilidad"]),
+                "alternate": fm(alt_t["utilidad"]),
+            },
+            {
+                "label": "Ingresos 2027",
+                "primary": fm(proj_t["ingresos"]),
+                "alternate": fm(alt_t["ingresos"]),
+            },
+        ],
+        "scenario_compare": scenario_rows,
+        "charts": {
+            "utilidad_mensual": scale_chart(chart_util, fac),
+            "cartera_mensual": scale_chart(chart_cartera, fac),
+        },
+        "story": (
+            f"Base ingresos: {bases['T']['income_base_label']}. "
+            f"Proyección 2027 con {preset_cfg.get('label', preset)} · {('promedio mensual de cartera' if method == 'avg' else 'saldo de cierre')}."
+        ),
+        "forecast_ref": ref,
+    }
+
+
+def parse_proyeccion_drivers(post) -> dict[str, float | str]:
+    d = dict(DEFAULT_DRIVERS_2027)
+    float_keys = [
+        "growth_cartera_f",
+        "growth_cartera_l",
+        "growth_cartera_ins",
+        "growth_captacion_inv",
+        "rate_activa_f",
+        "rate_activa_l",
+        "rate_pasiva_inv",
+        "rate_pasiva_bancos",
+        "growth_overhead",
+    ]
+    for k in float_keys:
+        if k in post:
+            d[k] = parse_pct(post.get(k), float(d[k]))
+    if post.get("balance_method") in ("avg", "closing"):
+        d["balance_method"] = post.get("balance_method")
+    if post.get("income_base") in ("ytd_avg", "last_month"):
+        d["income_base"] = post.get("income_base")
+    return d
