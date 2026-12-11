@@ -221,6 +221,13 @@ class GerenciaViewTests(TestCase):
         self.assertContains(resp, "Cuadro detallado")
         self.assertContains(resp, "Hacia 2027")
 
+    def test_whatif_proyeccion2027_partial_cuadro(self):
+        url = reverse("gerencia:whatif_proyeccion2027")
+        resp = self.client.get(url + "?partial=cuadro&grid_mode=full&bu=T")
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'id="cuadro-detallado"')
+        self.assertNotContains(resp, "Hacia 2027")
+
     def test_config_strict(self):
         resp = self.client.get(reverse("gerencia:config"))
         self.assertEqual(resp.status_code, 200)
