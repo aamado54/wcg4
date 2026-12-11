@@ -11,7 +11,7 @@ class Command(BaseCommand):
     help = (
         "Solo 'caa' queda como superusuario; todos los usuarios activos son staff "
         "con acceso total PGC (default_all_une_access). "
-        "Balón/Gerencia se controla por WCG_RISK_GERENCIA_USERNAMES."
+        "Balón/Gerencia: WCG_RISK_GERENCIA_USERNAMES y/o Perfil rol Gerencia/Admin."
     )
 
     def handle(self, *args, **options):

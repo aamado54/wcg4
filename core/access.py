@@ -20,12 +20,28 @@ def risk_gerencia_usernames() -> set[str]:
     return {str(u).strip().lower() for u in raw if str(u).strip()}
 
 
+def _profile_grants_risk_gerencia(user) -> bool:
+    """Perfil en admin (Soporte): rol Gerencia o Administrador."""
+    try:
+        from accounts.models import UserProfile
+
+        profile = user.profile
+    except Exception:
+        return False
+    return profile.role_label in (
+        UserProfile.ROLE_GERENCIA,
+        UserProfile.ROLE_ADMIN,
+    )
+
+
 def can_access_risk_gerencia(user) -> bool:
     if user is None or not getattr(user, "is_authenticated", False):
         return False
     if not getattr(user, "is_active", False):
         return False
-    return user.username.lower() in risk_gerencia_usernames()
+    if user.username.lower() in risk_gerencia_usernames():
+        return True
+    return _profile_grants_risk_gerencia(user)
 
 
 def can_access_ops(user) -> bool:

@@ -221,8 +221,9 @@ LOGIN_URL = '/accounts/login/'
 LOGIN_REDIRECT_URL = '/panel/'
 LOGOUT_REDIRECT_URL = '/accounts/login/'
 
-# Solo estos usuarios ven / pueden entrar a Balón de Riesgo y Centro Gerencial.
-# Override con env: WCG_RISK_GERENCIA_USERNAMES=caa,gsoler
+# Allowlist extra Balón/Gerencia (legacy + bootstrap). También acceden usuarios con
+# Perfil → rol Gerencia o Administrador en /admin/ (accounts.UserProfile).
+# Override env: WCG_RISK_GERENCIA_USERNAMES=caa,gsoler
 WCG_RISK_GERENCIA_USERNAMES = [
     u.strip()
     for u in os.environ.get("WCG_RISK_GERENCIA_USERNAMES", "caa,gsoler").split(",")
