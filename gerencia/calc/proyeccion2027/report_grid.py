@@ -525,8 +525,8 @@ def default_column_catalog(
         },
         {
             "id": "current",
-            "title": live_title or "Simulación en pantalla",
-            "description": live_description or "Parámetros del panel izquierdo.",
+            "title": live_title or "Escenario en pantalla",
+            "description": live_description or "Nombre y parámetros del panel izquierdo · cierre dic 2027.",
         },
         {
             "id": "excel_2027",

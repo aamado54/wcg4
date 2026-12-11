@@ -23,6 +23,12 @@
   .ge-proy-hidden-unit { display: none !important; }
   .ge-proy-page-head { margin-top: 0; margin-bottom: 0.5rem; }
   .ge-proy-compare-head { font-size: 0.95rem; font-weight: 700; color: #1e4d3a; margin: 0 0 0.75rem; }
+  .ge-proy-2027-badge {
+    font-size: 0.72rem; font-weight: 600; color: #1e4d3a; background: #e8f3ec;
+    border: 1px solid #c5ddd0; border-radius: 999px; padding: 0.25rem 0.65rem;
+    white-space: nowrap;
+  }
+  .ge-proy-scenario-name { font-size: 1.05rem; font-weight: 700; color: #1e4d3a; }
 </style>
 {% if proy_scroll_restore is not None %}
 <script>
@@ -34,7 +40,7 @@
 {% block content %}
 {% include "includes/report_notes_styles.html" %}
 <style>
-  /* Después de Bootstrap en &lt;head&gt;: dos columnas, controles ~22% a la izquierda */
+  /* Después de Bootstrap: dos columnas, controles ~22% a la izquierda */
   .ge-proy-layout {
     display: grid;
     grid-template-columns: 1fr;
@@ -132,7 +138,7 @@
 
     <div class="ge-proy-col-main">
 
-      <details class="ge-fold" open>
+      <details class="ge-fold">
         <summary>Narrativa · enero–octubre y cierre 2026</summary>
         <div class="ge-fold-b">
           <div class="ge-story-act" id="act-1">
@@ -174,11 +180,20 @@
       <details class="ge-fold" open id="hacia-2027">
         <summary>Hacia 2027</summary>
         <div class="ge-fold-b">
-          <p class="small text-muted mb-2">{{ board.story_acts.2.body }}</p>
-          <div class="d-flex align-items-center flex-wrap gap-1 mb-2">
-            <span class="fw-bold fs-6">{{ board.result_2027.title }}</span>
-            {% with pill_help=board.result_2027.description %}{% include "gerencia/_proy_info_pill.html" %}{% endwith %}
+          <p class="small text-muted mb-3">{{ board.story_acts.2.body }}</p>
+          <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-1">
+            <div>
+              <span class="text-muted small d-block">Nombre del escenario (panel izquierdo)</span>
+              <span class="ge-proy-scenario-name">{{ board.result_2027.title }}</span>
+              {% with pill_help=board.result_2027.description %}{% include "gerencia/_proy_info_pill.html" %}{% endwith %}
+            </div>
+            <span class="ge-proy-2027-badge">Cierre proyectado · dic 2027</span>
           </div>
+          <p class="small text-muted mb-2">
+            La tabla siguiente muestra cifras de <strong>cierre diciembre 2027</strong> (no 2026).
+            En el cuadro detallado aparece como columna con este mismo nombre;
+            pulsa «+ Añadir al comparativo» para guardarlo y compararlo abajo.
+          </p>
           <div class="table-responsive mb-3">
             <table class="table table-sm ge-table ge-proy-summary align-middle">
               <thead>

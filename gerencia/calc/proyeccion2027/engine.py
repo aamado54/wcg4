@@ -649,8 +649,8 @@ def run_proyeccion2027(
             "act": "3",
             "title": "Hacia 2027",
             "body": (
-                "Con ese cierre como punto de partida, ajustas parámetros de control (panel izquierdo) "
-                "y obtienes el cierre proyectado dic 2027."
+                "Con este cierre 2026 como punto de partida, ajustas los parámetros del panel izquierdo "
+                "y calculas el cierre proyectado a diciembre 2027."
             ),
         },
         {
