@@ -42,6 +42,7 @@
     color: #5c3d12;
   }
   .ge-proy-wip strong { color: #7a4a0f; }
+  .ge-proy-wip p { margin: 0.45rem 0 0; font-size: 0.82rem; color: #6b4e28; }
   .ge-proy-wip-badge {
     display: inline-block;
     font-size: 0.68rem;
@@ -95,9 +96,17 @@
     <p class="ge-sub ge-proy-hidden-unit" hidden aria-hidden="true">Unidades <strong>{{ board.unit }}</strong>{% if board.fx_display %} · TC {{ board.fx_display }}{% endif %}</p>
   </div>
   <div class="ge-proy-wip" role="status" aria-live="polite">
-    <span class="ge-proy-wip-badge">En trabajo</span>
-    <strong>Proyección 2026 → 2027 — borrador interno.</strong>
-    Cifras y cuadros en revisión (referencia Excel, utilidades y fondeo). No usar para decisiones gerenciales hasta nuevo aviso.
+    <div>
+      <span class="ge-proy-wip-badge">En trabajo</span>
+      <strong>Proyección 2026 → 2027 — borrador interno.</strong>
+      No usar para decisiones gerenciales hasta nuevo aviso.
+    </div>
+    <p>
+      Esta pantalla une el cierre estimado 2026, parámetros what-if y el cuadro detallado frente al modelo
+      <em>base-forecast</em> (hoja <em>copy ignore</em>). Aún estamos alineando filas del Excel (p. ej. utilidad neta),
+      el bloque de fondeo WCG y los totales mostrados. Los números pueden no coincidir con el libro modelo ni entre
+      columnas hasta terminar la revisión técnica.
+    </p>
   </div>
   {% include "gerencia/_nav.html" %}
 
