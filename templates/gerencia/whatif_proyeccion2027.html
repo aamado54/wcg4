@@ -30,6 +30,31 @@
   }
   .ge-proy-scenario-name { font-size: 1.05rem; font-weight: 700; color: #1e4d3a; }
   #cuadro-detallado.proy-grid-loading { opacity: 0.55; pointer-events: none; }
+  .ge-proy-wip {
+    margin: 0 0 0.85rem;
+    padding: 0.65rem 0.9rem;
+    background: #fff4e5;
+    border: 1px solid #e8c68a;
+    border-left: 4px solid #c17d1a;
+    border-radius: 8px;
+    font-size: 0.84rem;
+    line-height: 1.45;
+    color: #5c3d12;
+  }
+  .ge-proy-wip strong { color: #7a4a0f; }
+  .ge-proy-wip-badge {
+    display: inline-block;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    background: #c17d1a;
+    color: #fff;
+    border-radius: 4px;
+    padding: 0.15rem 0.45rem;
+    margin-right: 0.4rem;
+    vertical-align: middle;
+  }
 </style>
 {% if proy_scroll_restore is not None %}
 <script>
@@ -68,6 +93,11 @@
       {% include "includes/report_info_btn.html" %}
     </div>
     <p class="ge-sub ge-proy-hidden-unit" hidden aria-hidden="true">Unidades <strong>{{ board.unit }}</strong>{% if board.fx_display %} · TC {{ board.fx_display }}{% endif %}</p>
+  </div>
+  <div class="ge-proy-wip" role="status" aria-live="polite">
+    <span class="ge-proy-wip-badge">En trabajo</span>
+    <strong>Proyección 2026 → 2027 — borrador interno.</strong>
+    Cifras y cuadros en revisión (referencia Excel, utilidades y fondeo). No usar para decisiones gerenciales hasta nuevo aviso.
   </div>
   {% include "gerencia/_nav.html" %}
 
