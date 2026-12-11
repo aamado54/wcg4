@@ -29,6 +29,7 @@
     white-space: nowrap;
   }
   .ge-proy-scenario-name { font-size: 1.05rem; font-weight: 700; color: #1e4d3a; }
+  #cuadro-detallado.proy-grid-loading { opacity: 0.55; pointer-events: none; }
 </style>
 {% if proy_scroll_restore is not None %}
 <script>
@@ -229,99 +230,7 @@
       <p class="small text-muted mb-2">{{ board.story_acts.3.body }}</p>
 
       <div class="ge-panel mb-3" id="cuadro-detallado">
-        <div class="ge-panel-h">Cuadro detallado</div>
-        <div class="ge-panel-b">
-          <form method="get" class="ge-grid-controls proy-persist-scroll" action="{% url 'gerencia:whatif_proyeccion2027' %}">
-            <input type="hidden" name="proy_scroll" value="" class="proy-scroll-input">
-            <input type="hidden" name="bu" value="{{ bu }}">
-            <input type="hidden" name="preset" value="{{ preset }}">
-            <input type="hidden" name="cmp_ref" value="{{ cmp_ref }}">
-            <input type="hidden" name="cmp_focus" value="{{ cmp_focus }}">
-            <div class="row g-2 mb-2">
-              <div class="col-md-3">
-                <label class="small fw-semibold">Vista</label>
-                <select class="form-select form-select-sm proy-autosubmit" name="grid_mode">
-                  <option value="full" {% if grid_opts.mode == "full" %}selected{% endif %}>Completa (todos los conceptos)</option>
-                  <option value="compact" {% if grid_opts.mode == "compact" %}selected{% endif %}>Compacta (por línea de negocio)</option>
-                  <option value="segment" {% if grid_opts.mode == "segment" %}selected{% endif %}>Una línea (detalle interno)</option>
-                </select>
-              </div>
-              {% if grid_opts.mode == "compact" %}
-              <div class="col-md-2">
-                <label class="small">Orientación</label>
-                <select class="form-select form-select-sm proy-autosubmit" name="grid_ori">
-                  <option value="metric_bu" {% if grid_opts.orientation == "metric_bu" %}selected{% endif %}>Filas = líneas BU</option>
-                  <option value="bu_metric" {% if grid_opts.orientation == "bu_metric" %}selected{% endif %}>Filas = métricas</option>
-                </select>
-              </div>
-              <div class="col-md-3">
-                <label class="small">Métrica (filtro)</label>
-                <select class="form-select form-select-sm proy-autosubmit" name="grid_metric">
-                  <option value="saldo" {% if grid_opts.metric_filter == "saldo" %}selected{% endif %}>Saldos</option>
-                  <option value="ingresos" {% if grid_opts.metric_filter == "ingresos" %}selected{% endif %}>Ingresos / gastos</option>
-                  <option value="margen" {% if grid_opts.metric_filter == "margen" %}selected{% endif %}>Márgenes</option>
-                  <option value="utilidad" {% if grid_opts.metric_filter == "utilidad" %}selected{% endif %}>Utilidades</option>
-                  <option value="all" {% if grid_opts.metric_filter == "all" %}selected{% endif %}>Todas (por fila)</option>
-                </select>
-              </div>
-              {% endif %}
-              {% if grid_opts.mode == "segment" %}
-              <div class="col-md-3">
-                <label class="small">Línea de negocio</label>
-                <select class="form-select form-select-sm proy-autosubmit" name="grid_seg">
-                  {% for s in board.grid_segments %}
-                  <option value="{{ s.id }}" {% if grid_opts.focus_seg == s.id %}selected{% endif %}>{{ s.label }}</option>
-                  {% endfor %}
-                </select>
-              </div>
-              {% endif %}
-            </div>
-            <div class="mb-0">
-              <span class="small fw-semibold d-block mb-1">Columnas visibles</span>
-              {% for c in board.grid_column_catalog %}
-              <label class="ge-grid-col-chk">
-                <input type="checkbox" class="proy-autosubmit" name="grid_col" value="{{ c.id }}"
-                  {% if c.id in grid_opts.selected_cols %}checked{% endif %}>
-                {{ c.title }}
-              </label>
-              {% endfor %}
-            </div>
-          </form>
-          {% if board.detail_grid.grid_title %}
-          <h2 class="ge-grid-title mt-3">{{ board.detail_grid.grid_title }}</h2>
-          {% endif %}
-          {% if board.detail_grid.grid_subtitle %}
-          <p class="ge-grid-sub">{{ board.detail_grid.grid_subtitle }}</p>
-          {% endif %}
-          <div class="table-responsive">
-            <table class="table table-sm ge-table ge-grid-table align-middle">
-              <thead>
-                <tr>
-                  <th>Concepto</th>
-                  {% for h in board.detail_grid.headers %}
-                  <th class="text-end">
-                    {{ h.title }}
-                    {% if h.description %}{% with pill_help=h.description %}{% include "gerencia/_proy_info_pill.html" %}{% endwith %}{% endif %}
-                  </th>
-                  {% endfor %}
-                </tr>
-              </thead>
-              <tbody>
-                {% for row in board.detail_grid.rows %}
-                <tr class="{% if row.section_break %}ge-grid-section-row{% endif %}">
-                  <td>
-                    {% if row.section_break and row.section %}<span class="ge-grid-section-lab">{{ row.section }}</span>{% endif %}
-                    {{ row.label }}
-                  </td>
-                  {% for cell in row.cells %}
-                  <td class="text-end {% if cell.kind == 'money' %}fw-semibold{% endif %}">{{ cell.display }}</td>
-                  {% endfor %}
-                </tr>
-                {% endfor %}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        {% include "gerencia/_proy_cuadro_detallado.html" %}
       </div>
 
       <div class="ge-panel mb-3">
@@ -447,10 +356,53 @@ document.addEventListener('DOMContentLoaded', function () {
       stashScrollOnForm(form);
     });
   });
-  document.querySelectorAll('.proy-autosubmit').forEach(function (el) {
+  function proyGridQueryFromForm(form) {
+    var params = new URLSearchParams();
+    new FormData(form).forEach(function (value, key) {
+      params.append(key, value);
+    });
+    return params;
+  }
+  function bindProyGridFetch(container) {
+    var panel = container.querySelector ? container : document;
+    var cuadro = panel.id === 'cuadro-detallado' ? panel : panel.querySelector('#cuadro-detallado');
+    if (!cuadro) return;
+    var form = cuadro.querySelector('form.proy-grid-fetch');
+    if (!form) return;
+    form.querySelectorAll('.proy-autosubmit').forEach(function (el) {
+      el.addEventListener('change', function () {
+        var params = proyGridQueryFromForm(form);
+        params.set('partial', 'cuadro');
+        var fetchUrl = form.action + '?' + params.toString();
+        cuadro.classList.add('proy-grid-loading');
+        fetch(fetchUrl, { credentials: 'same-origin', headers: { Accept: 'text/html' } })
+          .then(function (r) {
+            if (!r.ok) throw new Error('fetch');
+            return r.text();
+          })
+          .then(function (html) {
+            cuadro.outerHTML = html;
+            var next = document.getElementById('cuadro-detallado');
+            bindProyGridFetch(next);
+            params.delete('partial');
+            history.replaceState(null, '', form.action + '?' + params.toString());
+          })
+          .catch(function () {
+            stashScrollOnForm(form);
+            form.submit();
+          })
+          .finally(function () {
+            var p = document.getElementById('cuadro-detallado');
+            if (p) p.classList.remove('proy-grid-loading');
+          });
+      });
+    });
+  }
+  bindProyGridFetch(document);
+  document.querySelectorAll('form.proy-persist-scroll .proy-autosubmit').forEach(function (el) {
     el.addEventListener('change', function () {
       var form = el.closest('form');
-      if (!form) return;
+      if (!form || form.classList.contains('proy-grid-fetch')) return;
       stashScrollOnForm(form);
       form.submit();
     });

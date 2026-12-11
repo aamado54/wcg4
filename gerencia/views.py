@@ -585,35 +585,38 @@ def whatif_proyeccion2027(request):
         live_description=live_description,
         grid_opts=grid_opts,
     )
-    return render(
+    page_ctx = _page(
         request,
-        "gerencia/whatif_proyeccion2027.html",
-        _page(
-            request,
-            "whatif",
-            board=board,
-            bu=bu,
-            drivers=drivers,
-            drivers_pct={
-                k: engine.format_pct(v)
-                for k, v in drivers.items()
-                if isinstance(v, (int, float))
-            },
-            preset=preset,
-            presets=engine.PROYECCION_PRESETS,
-            compare_scenarios=compare_scenarios,
-            cmp_ref=cmp_ref,
-            cmp_focus=cmp_focus,
-            live_title=live_title,
-            live_description=live_description,
-            grid_opts=grid_opts,
-            proy_scroll_restore=proy_scroll_restore,
-            whatif_section="proy2027",
-            breadcrumbs=[],
-            nav_hide=("escenarios", "comando"),
-            nav_whatif_switch=True,
-        ),
+        "whatif",
+        board=board,
+        bu=bu,
+        drivers=drivers,
+        drivers_pct={
+            k: engine.format_pct(v)
+            for k, v in drivers.items()
+            if isinstance(v, (int, float))
+        },
+        preset=preset,
+        presets=engine.PROYECCION_PRESETS,
+        compare_scenarios=compare_scenarios,
+        cmp_ref=cmp_ref,
+        cmp_focus=cmp_focus,
+        live_title=live_title,
+        live_description=live_description,
+        grid_opts=grid_opts,
+        proy_scroll_restore=proy_scroll_restore,
+        whatif_section="proy2027",
+        breadcrumbs=[],
+        nav_hide=("escenarios", "comando"),
+        nav_whatif_switch=True,
     )
+    if request.GET.get("partial") == "cuadro":
+        if board.get("status") != "ok":
+            from django.http import HttpResponse
+
+            return HttpResponse("", status=404)
+        return render(request, "gerencia/_proy_cuadro_fragment.html", page_ctx)
+    return render(request, "gerencia/whatif_proyeccion2027.html", page_ctx)
 
 
 @risk_gerencia_required
