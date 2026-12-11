@@ -559,6 +559,14 @@ def whatif_proyeccion2027(request):
         get=_qp_get,
         default_cols=["cierre2026", "current", "excel_2027"],
     )
+
+    proy_scroll_raw = request.GET.get("proy_scroll") or request.POST.get("proy_scroll") or ""
+    proy_scroll_restore = (
+        int(proy_scroll_raw)
+        if str(proy_scroll_raw).isdigit() and int(proy_scroll_raw) >= 0
+        else None
+    )
+
     board = engine.board_proyeccion2027(
         drivers=drivers,
         bu=bu,
@@ -595,6 +603,7 @@ def whatif_proyeccion2027(request):
             live_title=live_title,
             live_description=live_description,
             grid_opts=grid_opts,
+            proy_scroll_restore=proy_scroll_restore,
             whatif_section="proy2027",
             breadcrumbs=[],
             nav_hide=("escenarios", "comando"),

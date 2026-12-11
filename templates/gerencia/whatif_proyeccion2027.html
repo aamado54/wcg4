@@ -21,12 +21,20 @@
   .ge-proy-summary th { font-size: 0.72rem; }
   .ge-proy-summary td { font-size: 0.8rem; }
   .ge-proy-hidden-unit { display: none !important; }
+  .ge-proy-page-head { margin-top: 0; margin-bottom: 0.5rem; }
+  .ge-proy-compare-head { font-size: 0.95rem; font-weight: 700; color: #1e4d3a; margin: 0 0 0.75rem; }
 </style>
+{% if proy_scroll_restore is not None %}
+<script>
+  if ('scrollRestoration' in history) { history.scrollRestoration = 'manual'; }
+  window.scrollTo(0, {{ proy_scroll_restore }});
+</script>
+{% endif %}
 {% endblock %}
 {% block content %}
 {% include "includes/report_notes_styles.html" %}
-<div class="ge-wrap mx-auto mt-2 mb-4" id="proy2027-page">
-  <div class="mb-2">
+<div class="ge-wrap mx-auto mt-0 mb-4" id="proy2027-page">
+  <div class="ge-proy-page-head">
     <div class="d-flex align-items-center flex-wrap gap-2 ge-title-row">
       <h1 class="ge-title mb-0">2026 cierre → 2027 proyección</h1>
       {% include "includes/report_info_btn.html" %}
@@ -39,10 +47,11 @@
   <div class="ge-panel"><div class="ge-panel-b text-muted">Sin datos financieros.</div></div>
   {% else %}
 
-  <div class="row g-3">
-    <div class="col-12 col-lg ge-proy-col-ctrl">
+  <div class="row g-3 ge-proy-layout">
+    <div class="col-12 ge-proy-col-ctrl">
       <form method="post" class="proy-persist-scroll" id="proy-controls-form">
       {% csrf_token %}
+      <input type="hidden" name="proy_scroll" value="" class="proy-scroll-input">
       <input type="hidden" name="bu" value="{{ bu }}">
       <input type="hidden" name="cmp_ref" value="{{ cmp_ref }}">
       <input type="hidden" name="cmp_focus" value="{{ cmp_focus }}">
@@ -100,7 +109,7 @@
       </form>
     </div>
 
-    <div class="col-12 col-lg ge-proy-col-main">
+    <div class="col-12 ge-proy-col-main">
 
       <details class="ge-fold" open>
         <summary>Narrativa · enero–octubre y cierre 2026</summary>
@@ -180,15 +189,14 @@
         </div>
       </details>
 
-      <details class="ge-fold" open>
-        <summary>Comparaciones y cuadro detallado</summary>
-        <div class="ge-fold-b">
-          <p class="small text-muted mb-2">{{ board.story_acts.3.body }}</p>
+      <h2 class="ge-proy-compare-head">Comparaciones y cuadro detallado</h2>
+      <p class="small text-muted mb-2">{{ board.story_acts.3.body }}</p>
 
       <div class="ge-panel mb-3" id="cuadro-detallado">
         <div class="ge-panel-h">Cuadro detallado</div>
         <div class="ge-panel-b">
           <form method="get" class="ge-grid-controls proy-persist-scroll" action="{% url 'gerencia:whatif_proyeccion2027' %}">
+            <input type="hidden" name="proy_scroll" value="" class="proy-scroll-input">
             <input type="hidden" name="bu" value="{{ bu }}">
             <input type="hidden" name="preset" value="{{ preset }}">
             <input type="hidden" name="cmp_ref" value="{{ cmp_ref }}">
@@ -299,6 +307,7 @@
         <div class="ge-panel-h">Comparación versión 2 · entre escenarios</div>
         <div class="ge-panel-b">
           <form method="get" class="row g-2 align-items-end mb-3 proy-persist-scroll" action="{% url 'gerencia:whatif_proyeccion2027' %}">
+            <input type="hidden" name="proy_scroll" value="" class="proy-scroll-input">
             <input type="hidden" name="bu" value="{{ bu }}">
             <input type="hidden" name="preset" value="{{ preset }}">
             {% for col in grid_opts.selected_cols %}<input type="hidden" name="grid_col" value="{{ col }}">{% endfor %}
@@ -354,9 +363,6 @@
         </div>
       </div>
 
-        </div>
-      </details>
-
       <details class="ge-panel mb-3">
         <summary class="ge-panel-h" style="cursor:pointer;">Cuadre técnico con Excel (opcional)</summary>
         <div class="ge-panel-b table-responsive">
@@ -381,29 +387,42 @@ document.addEventListener('DOMContentLoaded', function () {
   if ('scrollRestoration' in history) {
     history.scrollRestoration = 'manual';
   }
-  var scrollKey = 'proy2027_scrollY';
-  var saved = sessionStorage.getItem(scrollKey);
-  if (saved !== null) {
-    var y = parseInt(saved, 10);
-    if (!isNaN(y)) {
-      requestAnimationFrame(function () { window.scrollTo(0, y); });
-    }
-    sessionStorage.removeItem(scrollKey);
+  var restoreY = {{ proy_scroll_restore|default:"null" }};
+
+  function applyScroll(y) {
+    if (y === null || y === undefined || isNaN(y)) return;
+    window.scrollTo(0, y);
+  }
+  if (restoreY !== null) {
+    applyScroll(restoreY);
+    requestAnimationFrame(function () { applyScroll(restoreY); });
+    setTimeout(function () { applyScroll(restoreY); }, 50);
+    setTimeout(function () { applyScroll(restoreY); }, 200);
   }
 
-  function stashScroll() {
-    sessionStorage.setItem(scrollKey, String(window.scrollY || 0));
+  function stashScrollOnForm(form) {
+    var y = window.scrollY || 0;
+    form.querySelectorAll('.proy-scroll-input').forEach(function (inp) {
+      inp.value = String(y);
+    });
   }
   document.querySelectorAll('form.proy-persist-scroll').forEach(function (form) {
-    form.addEventListener('submit', stashScroll);
+    form.addEventListener('submit', function () {
+      stashScrollOnForm(form);
+    });
   });
   document.querySelectorAll('.proy-autosubmit').forEach(function (el) {
     el.addEventListener('change', function () {
       var form = el.closest('form');
       if (!form) return;
-      stashScroll();
+      stashScrollOnForm(form);
       form.submit();
     });
+  });
+  window.addEventListener('pageshow', function (ev) {
+    if (restoreY !== null && ev.persisted) {
+      applyScroll(restoreY);
+    }
   });
 
   if (!window.Chart) return;
