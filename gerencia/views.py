@@ -561,7 +561,7 @@ def whatif_proyeccion2027(request):
     grid_opts = parse_grid_options(
         getlist=_qp_getlist,
         get=_qp_get,
-        default_cols=["cierre2026", "current", "excel_2027"],
+        default_cols=["cierre2026", "current"],
     )
 
     proy_scroll_raw = request.GET.get("proy_scroll") or request.POST.get("proy_scroll") or ""

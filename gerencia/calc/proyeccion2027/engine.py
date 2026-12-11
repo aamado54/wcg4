@@ -492,6 +492,7 @@ def run_proyeccion2027(
         blocks_operating_plus_funding,
         build_detail_grid,
         build_scenario_summary_table,
+        column_catalog_for_snapshots,
         default_column_catalog,
         recompute_total_block,
     )
@@ -552,7 +553,7 @@ def run_proyeccion2027(
         fx=fx,
     )
 
-    col_catalog = default_column_catalog(
+    col_catalog_raw = default_column_catalog(
         live_title=live_title or "",
         live_description=live_description or "",
         saved=scenarios or [],
@@ -593,14 +594,19 @@ def run_proyeccion2027(
             ),
         }
 
+    col_catalog = column_catalog_for_snapshots(col_catalog_raw, snap_by_id)
+    catalog_ids = {c["id"] for c in col_catalog}
     gopts = grid_opts or {}
+    default_visible = ["cierre2026", "current"]
+    if "excel_2027" in catalog_ids:
+        default_visible.append("excel_2027")
     selected_cols = [
         c
-        for c in (gopts.get("selected_cols") or ["cierre2026", "current", "excel_2027"])
-        if c in snap_by_id and c != "excel_2026"
+        for c in (gopts.get("selected_cols") or default_visible)
+        if c in snap_by_id and c != "excel_2026" and c in catalog_ids
     ]
     if not selected_cols:
-        selected_cols = ["cierre2026", "current", "excel_2027"]
+        selected_cols = list(default_visible)
     snapshots = [snap_by_id[c] for c in selected_cols]
     detail_grid = build_detail_grid(
         snapshots=snapshots,

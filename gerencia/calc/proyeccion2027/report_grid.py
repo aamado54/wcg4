@@ -511,6 +511,39 @@ def build_scenario_summary_table(
     return {"columns": [{"id": c[0], "label": c[1]} for c in cols], "rows": rows}
 
 
+def snapshot_blocks_equal(
+    a: dict[str, dict[str, float | None]],
+    b: dict[str, dict[str, float | None]],
+    *,
+    tol: float = 0.05,
+) -> bool:
+    """True si todas las métricas numéricas coinciden (p. ej. sim anclada = meta Excel)."""
+    segs = set(a.keys()) | set(b.keys())
+    for seg in segs:
+        ma, mb = a.get(seg) or {}, b.get(seg) or {}
+        for metric in ("saldo", "ingresos", "margen", "utilidad"):
+            va, vb = ma.get(metric), mb.get(metric)
+            if va is None and vb is None:
+                continue
+            if va is None or vb is None:
+                return False
+            if abs(float(va) - float(vb)) > tol:
+                return False
+    return True
+
+
+def column_catalog_for_snapshots(
+    catalog: list[dict[str, str]],
+    snap_by_id: dict[str, dict[str, Any]],
+) -> list[dict[str, str]]:
+    """Oculta meta Excel dic 2027 si la simulación en pantalla ya es la misma columna."""
+    cur = snap_by_id.get("current", {}).get("blocks")
+    meta = snap_by_id.get("excel_2027", {}).get("blocks")
+    if cur and meta and snapshot_blocks_equal(cur, meta):
+        return [c for c in catalog if c["id"] != "excel_2027"]
+    return catalog
+
+
 def default_column_catalog(
     *,
     live_title: str,
