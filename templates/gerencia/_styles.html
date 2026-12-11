@@ -96,6 +96,82 @@
     color: #fff !important;
     box-shadow: 0 0 0 2px #c9a227;
   }
+  .ge-nav--with-switch {
+    align-items: center;
+  }
+  .ge-nav--with-switch .ge-whatif-switch {
+    margin-left: auto;
+    flex: 0 0 auto;
+  }
+  .ge-whatif-switch {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: 9px;
+    background: #dde8e2;
+    border: 1px solid #b8cfc0;
+    gap: 2px;
+  }
+  .ge-whatif-switch-opt {
+    padding: 0.4rem 0.85rem;
+    border-radius: 7px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-decoration: none;
+    color: #3d5a4a;
+    white-space: nowrap;
+    line-height: 1.25;
+  }
+  .ge-whatif-switch-opt:hover {
+    background: rgba(255,255,255,0.55);
+    color: #1e4d3a;
+  }
+  .ge-whatif-switch-opt.is-on {
+    background: #1e4d3a;
+    color: #fff;
+    box-shadow: 0 1px 3px rgba(18,40,30,0.2);
+  }
+  .ge-proy-col-ctrl { max-width: 100%; }
+  @media (min-width: 992px) {
+    .ge-proy-col-ctrl { flex: 0 0 auto; width: 22%; max-width: 22%; }
+    .ge-proy-col-main { flex: 0 0 auto; width: 78%; max-width: 78%; }
+  }
+  .ge-fold { border: 1px solid var(--wcg-line); border-radius: var(--wcg-radius); margin-bottom: 0.85rem; background: #fafcfb; }
+  .ge-fold > summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 0.55rem 0.75rem;
+    font-weight: 650;
+    font-size: 0.88rem;
+    color: #1e4d3a;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.35rem;
+  }
+  .ge-fold > summary::-webkit-details-marker { display: none; }
+  .ge-fold > summary::before {
+    content: "−";
+    font-weight: 800;
+    width: 1.1rem;
+    flex-shrink: 0;
+    color: #1e4d3a;
+  }
+  .ge-fold:not([open]) > summary::before { content: "+"; }
+  .ge-fold-b { padding: 0 0.85rem 0.85rem; }
+  .ge-balance-switch { display: inline-flex; border: 1px solid #c5ddd0; border-radius: 8px; overflow: hidden; }
+  .ge-balance-switch label {
+    margin: 0 !important;
+    padding: 0.35rem 0.55rem;
+    font-size: 0.75rem !important;
+    cursor: pointer;
+    background: #fff;
+    color: #3d5a4a;
+    font-weight: 600;
+  }
+  .ge-balance-switch input { position: absolute; opacity: 0; pointer-events: none; }
+  .ge-balance-switch label:has(input:checked) {
+    background: #1e4d3a;
+    color: #fff;
+  }
   .ge-help-btn {
     display: inline-flex; align-items: center; justify-content: center;
     width: 1.55rem; height: 1.55rem; border-radius: 999px;

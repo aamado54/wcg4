@@ -353,7 +353,12 @@ def build_detail_grid(
                     "cells": cells,
                 }
             )
-        return {"headers": headers, "rows": rows_out, "mode": mode}
+        return {
+            "headers": headers,
+            "rows": rows_out,
+            "mode": mode,
+            "grid_title": "Cuadro completo (todas las líneas)",
+        }
 
     if mode == "segment":
         seg = focus_seg if focus_seg in dict(SEGMENTS) else "F"
@@ -376,7 +381,14 @@ def build_detail_grid(
                     "cells": cells,
                 }
             )
-        return {"headers": headers, "rows": rows_out, "mode": mode, "focus_seg": seg}
+        return {
+            "headers": headers,
+            "rows": rows_out,
+            "mode": mode,
+            "focus_seg": seg,
+            "grid_title": seg_label,
+            "grid_subtitle": "Métricas por columna de escenario",
+        }
 
     # compact — filas = segmentos; una métrica (o las 4 si metric_filter=all)
     mf = metric_filter if metric_filter in dict(METRICS) else "utilidad"
@@ -394,7 +406,15 @@ def build_detail_grid(
                     parts.append(f"{s_lab}: {fc['display']}")
                 cells.append({"display": " · ".join(parts), "kind": "composite"})
             rows_out.append({"label": m_label, "section": "", "cells": cells, "metric": m_key})
-        return {"headers": headers, "rows": rows_out, "mode": mode, "orientation": orientation}
+        mf_label = dict(METRICS).get(mf, mf)
+        return {
+            "headers": headers,
+            "rows": rows_out,
+            "mode": mode,
+            "orientation": orientation,
+            "grid_title": mf_label,
+            "grid_subtitle": "Desglose por línea dentro de cada columna",
+        }
 
     for s_code, s_lab in SEGMENTS:
         cells = []
@@ -423,13 +443,72 @@ def build_detail_grid(
                 "cells": cells,
             }
         )
+    mf_label = dict(METRICS).get(mf, mf) if metric_filter != "all" else "Todas las métricas"
     return {
         "headers": headers,
         "rows": rows_out,
         "mode": mode,
         "metric_filter": metric_filter,
         "orientation": orientation,
+        "grid_title": mf_label,
+        "grid_subtitle": "Filas = líneas de negocio · columnas = escenarios",
     }
+
+
+def build_scenario_summary_table(
+    blocks: dict[str, dict[str, float | None]],
+    *,
+    fm: Callable[[float | None], str],
+    pct_fn: Callable[[float | None], str],
+) -> dict[str, Any]:
+    """Resumen dic 2027 por línea para la cajita «Hacia 2027»."""
+    cols = [
+        ("F", "Factoraje"),
+        ("L", "Leasing"),
+        ("I", "Insurance"),
+        ("V", "Inversiones"),
+        ("T", "Total"),
+    ]
+
+    def cell(seg: str, metric: str, *, allow_margin: bool = True) -> dict[str, str]:
+        if not allow_margin and metric in ("margen", "utilidad"):
+            return {"display": "—"}
+        blk = blocks.get(seg) or {}
+        val = blk.get(metric)
+        if val is None:
+            return {"display": "—"}
+        if metric == "margen":
+            return {"display": pct_fn(val)}
+        return {"display": fm(val)}
+
+    rows = [
+        {
+            "label": "Cartera / saldo",
+            "cells": [
+                cell(c[0], "saldo", allow_margin=True) if c[0] != "I" else {"display": "—"}
+                for c in cols
+            ],
+        },
+        {
+            "label": "Ingresos (producto) / gasto",
+            "cells": [cell(c[0], "ingresos") for c in cols],
+        },
+        {
+            "label": "Margen de utilidad",
+            "cells": [
+                cell(c[0], "margen", allow_margin=(c[0] != "V"))
+                for c in cols
+            ],
+        },
+        {
+            "label": "Utilidad neta",
+            "cells": [
+                cell(c[0], "utilidad", allow_margin=(c[0] != "V"))
+                for c in cols
+            ],
+        },
+    ]
+    return {"columns": [{"id": c[0], "label": c[1]} for c in cols], "rows": rows}
 
 
 def default_column_catalog(
@@ -442,22 +521,17 @@ def default_column_catalog(
         {
             "id": "cierre2026",
             "title": "Cierre dic 2026 (est.)",
-            "description": "Cierre presentado al directorio.",
-        },
-        {
-            "id": "excel_2026",
-            "title": "ref.Excel · dic 2026",
-            "description": "Columna B · ref.Excel",
+            "description": "Cierre presentado al directorio (ref.Excel col. B + ajustes WCG).",
         },
         {
             "id": "current",
             "title": live_title or "Simulación en pantalla",
-            "description": live_description or "Drivers actuales del panel.",
+            "description": live_description or "Parámetros del panel izquierdo.",
         },
         {
             "id": "excel_2027",
-            "title": "ref.Excel · dic 2027",
-            "description": "Columna D · meta ref.Excel",
+            "title": "Meta ref.Excel · dic 2027",
+            "description": "Columna D del modelo · referencia fija (no es tu simulación).",
         },
     ]
     for i, sc in enumerate(saved):

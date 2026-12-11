@@ -491,6 +491,7 @@ def run_proyeccion2027(
         blocks_from_fl_projection,
         blocks_operating_plus_funding,
         build_detail_grid,
+        build_scenario_summary_table,
         default_column_catalog,
         recompute_total_block,
     )
@@ -563,12 +564,6 @@ def run_proyeccion2027(
             "description": "ref.Excel · columna B (dic 2026).",
             "blocks": _hybrid_blocks("2026-12"),
         },
-        "excel_2026": {
-            "id": "excel_2026",
-            "title": "Excel · dic 2026",
-            "description": "ref.Excel · columna B + fondeo oct",
-            "blocks": _hybrid_blocks("2026-12"),
-        },
         "current": {
             "id": "current",
             "title": live_title or "Simulación en pantalla",
@@ -577,8 +572,8 @@ def run_proyeccion2027(
         },
         "excel_2027": {
             "id": "excel_2027",
-            "title": "Excel · dic 2027",
-            "description": "ref.Excel · columna D (meta dic 2027)",
+            "title": "Meta ref.Excel · dic 2027",
+            "description": "Columna D · referencia fija del modelo",
             "blocks": _hybrid_blocks("2027-12"),
         },
     }
@@ -599,7 +594,11 @@ def run_proyeccion2027(
         }
 
     gopts = grid_opts or {}
-    selected_cols = [c for c in (gopts.get("selected_cols") or ["cierre2026", "current", "excel_2027"]) if c in snap_by_id]
+    selected_cols = [
+        c
+        for c in (gopts.get("selected_cols") or ["cierre2026", "current", "excel_2027"])
+        if c in snap_by_id and c != "excel_2026"
+    ]
     if not selected_cols:
         selected_cols = ["cierre2026", "current", "excel_2027"]
     snapshots = [snap_by_id[c] for c in selected_cols]
@@ -658,8 +657,7 @@ def run_proyeccion2027(
             "act": "4",
             "title": "Comparaciones",
             "body": (
-                "Cuadro detallado (5×5 Excel): elige columnas (cierre, Excel, escenarios) y vista completa, compacta o por línea. "
-                "Abajo, comparativos resumidos vs cierre 2026 y entre escenarios."
+                "Elige columnas y vista del cuadro; abajo, comparativos vs cierre 2026 y entre escenarios guardados."
             ),
         },
     ]
@@ -697,6 +695,8 @@ def run_proyeccion2027(
                 {"label": "Ingresos año 2027", "value": fm(proj_t["ingresos"])},
                 {"label": "Utilidad neta año 2027", "value": fm(proj_t["utilidad"])},
             ],
+            "summary_table": build_scenario_summary_table(current_blocks, fm=fm, pct_fn=pct),
+            "controls_rows": controls_rows,
         },
         "comparisons": comparisons,
         "detail_grid": detail_grid,

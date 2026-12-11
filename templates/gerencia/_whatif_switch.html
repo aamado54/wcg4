@@ -1,0 +1,11 @@
+{# Switch Sensibilidad ↔ Proyecciones 2027. Requiere whatif_section: sens | proy2027 #}
+<div class="ge-whatif-switch" role="tablist" aria-label="What-if · vista activa">
+  <a class="ge-whatif-switch-opt {% if whatif_section == 'sens' %}is-on{% endif %}"
+     role="tab"
+     aria-selected="{% if whatif_section == 'sens' %}true{% else %}false{% endif %}"
+     href="{% url 'gerencia:whatif' %}?bu={{ bu }}">Sensibilidad · 12 meses</a>
+  <a class="ge-whatif-switch-opt {% if whatif_section == 'proy2027' %}is-on{% endif %}"
+     role="tab"
+     aria-selected="{% if whatif_section == 'proy2027' %}true{% else %}false{% endif %}"
+     href="{% url 'gerencia:whatif_proyeccion2027' %}?bu={{ bu }}">Proyecciones 2027</a>
+</div>

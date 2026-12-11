@@ -1,4 +1,4 @@
-<nav class="ge-nav" aria-label="Centro Gerencial">
+<nav class="ge-nav {% if nav_whatif_switch %}ge-nav--with-switch{% endif %}" aria-label="Centro Gerencial">
   {% for item in nav %}
   {% if item.launch == "primary" %}
   <a href="{% url item.url_name %}"
@@ -17,4 +17,9 @@
   </div>
   {% endif %}
   {% endfor %}
+  {% if nav_whatif_switch %}
+  {% with whatif_section=whatif_section|default:"proy2027" %}
+  {% include "gerencia/_whatif_switch.html" %}
+  {% endwith %}
+  {% endif %}
 </nav>

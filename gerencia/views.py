@@ -71,6 +71,8 @@ def _page(request, active: str, **extra):
     ccy = _ccy(request)
     fx = _fx()
     strict = _strict()
+    nav_hide = extra.pop("nav_hide", None)
+    nav_whatif_switch = extra.pop("nav_whatif_switch", False)
     board = extra.get("board")
     vista = extra.get("vista")
     if active == "config":
@@ -82,8 +84,13 @@ def _page(request, active: str, **extra):
             board=board if isinstance(board, dict) else None,
             vista=vista,
         )
+    nav = _nav(active)
+    if nav_hide:
+        hide = set(nav_hide)
+        nav = [i for i in nav if i["key"] not in hide]
     ctx = {
-        "nav": _nav(active),
+        "nav": nav,
+        "nav_whatif_switch": nav_whatif_switch,
         "ccy": ccy,
         "fx": fx,
         "unit_label": unit_label(ccy),
@@ -494,7 +501,7 @@ def whatif_proyeccion2027(request):
     compare_scenarios: list[dict] = list(request.session.get("gerencia_proy2027_compare") or [])
     cmp_ref = request.GET.get("cmp_ref") or request.POST.get("cmp_ref") or "cierre2026"
     cmp_focus = request.GET.get("cmp_focus") or request.POST.get("cmp_focus") or "current"
-    live_title = request.session.get("gerencia_proy_live_title") or "ref.Excel → dic 2027"
+    live_title = request.session.get("gerencia_proy_live_title") or "Simulación actual"
     live_description = request.session.get("gerencia_proy_live_desc") or ""
 
     if request.method == "POST":
@@ -508,16 +515,18 @@ def whatif_proyeccion2027(request):
             k: drivers[k] for k in drivers if k in engine.DEFAULT_DRIVERS_2027 or k in ("balance_method", "income_base")
         }
         action = request.POST.get("action") or "run"
-        if action == "set_live_meta":
-            live_title = (request.POST.get("live_title") or "").strip() or live_title
-            live_description = (request.POST.get("live_description") or "").strip()
+        meta_title = (request.POST.get("live_title") or "").strip()
+        meta_desc = (request.POST.get("live_description") or "").strip()
+        if meta_title:
+            live_title = meta_title
+        if meta_desc or action in ("run", "add_scenario", "set_live_meta"):
+            live_description = meta_desc
+        if action in ("run", "set_live_meta", "add_scenario"):
             request.session["gerencia_proy_live_title"] = live_title
             request.session["gerencia_proy_live_desc"] = live_description
-            messages.success(request, "Título y descripción de la simulación actualizados.")
         if action == "add_scenario":
-            title = (request.POST.get("scenario_title") or request.POST.get("scenario_name") or "").strip()
-            title = title or f"Escenario {len(compare_scenarios) + 1}"
-            description = (request.POST.get("scenario_description") or "").strip()
+            title = live_title or f"Escenario {len(compare_scenarios) + 1}"
+            description = live_description
             compare_scenarios = [
                 {
                     "name": title,
@@ -587,7 +596,9 @@ def whatif_proyeccion2027(request):
             live_description=live_description,
             grid_opts=grid_opts,
             whatif_section="proy2027",
-            breadcrumbs=_crumbs("What-if", "Proyecciones 2027"),
+            breadcrumbs=[],
+            nav_hide=("escenarios", "comando"),
+            nav_whatif_switch=True,
         ),
     )
 

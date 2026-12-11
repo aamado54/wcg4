@@ -1,9 +1,5 @@
-<nav class="ge-whatif-subnav mb-3 d-flex flex-wrap gap-2" aria-label="What-if secciones">
-  <a class="btn btn-sm {% if whatif_section == 'sens' %}btn-primary{% else %}btn-outline-secondary{% endif %}"
-     href="{% url 'gerencia:whatif' %}?bu={{ bu }}">Sensibilidad · 12 meses</a>
-  <a class="btn btn-sm {% if whatif_section == 'proy2027' %}btn-primary{% else %}btn-outline-secondary{% endif %}"
-     href="{% url 'gerencia:whatif_proyeccion2027' %}?bu={{ bu }}">Proyecciones 2027</a>
-</nav>
-<style>
-  .ge-whatif-subnav .btn-primary { background: #1e4d3a; border-color: #1e4d3a; }
-</style>
+<div class="mb-3">
+  {% with whatif_section=whatif_section|default:"sens" %}
+  {% include "gerencia/_whatif_switch.html" %}
+  {% endwith %}
+</div>
