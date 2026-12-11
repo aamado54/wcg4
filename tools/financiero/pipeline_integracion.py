@@ -167,11 +167,7 @@ def run_integracion(
         warnings=warn,
     )
 
-    mirror_wcout = (
-        paths["repo_root"] / "modelo financiero" / "lectura_de_datos_al_modelo" / "wcout2d.xlsx"
-    )
-    mirror_wcout.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(wcout_final, mirror_wcout)
+    # Sin espejos a otras carpetas: salida canónica solo en data/eeff/work y output.
 
     if sync_wcsource_mirror:
         mirror = paths["wcsource_mirror"]
