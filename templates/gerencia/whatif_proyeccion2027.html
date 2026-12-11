@@ -33,6 +33,27 @@
 {% endblock %}
 {% block content %}
 {% include "includes/report_notes_styles.html" %}
+<style>
+  /* Después de Bootstrap en &lt;head&gt;: dos columnas, controles ~22% a la izquierda */
+  .ge-proy-layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    align-items: start;
+    margin-bottom: 1rem;
+  }
+  @media (min-width: 992px) {
+    .ge-proy-layout {
+      grid-template-columns: minmax(200px, 22%) minmax(0, 1fr);
+    }
+  }
+  .ge-proy-col-ctrl,
+  .ge-proy-col-main {
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+  }
+</style>
 <div class="ge-wrap mx-auto mt-0 mb-4" id="proy2027-page">
   <div class="ge-proy-page-head">
     <div class="d-flex align-items-center flex-wrap gap-2 ge-title-row">
@@ -47,8 +68,8 @@
   <div class="ge-panel"><div class="ge-panel-b text-muted">Sin datos financieros.</div></div>
   {% else %}
 
-  <div class="row g-3 ge-proy-layout">
-    <div class="col-12 ge-proy-col-ctrl">
+  <div class="ge-proy-layout">
+    <div class="ge-proy-col-ctrl">
       <form method="post" class="proy-persist-scroll" id="proy-controls-form">
       {% csrf_token %}
       <input type="hidden" name="proy_scroll" value="" class="proy-scroll-input">
@@ -109,7 +130,7 @@
       </form>
     </div>
 
-    <div class="col-12 ge-proy-col-main">
+    <div class="ge-proy-col-main">
 
       <details class="ge-fold" open>
         <summary>Narrativa · enero–octubre y cierre 2026</summary>
@@ -467,6 +488,9 @@ document.addEventListener('DOMContentLoaded', function () {
       }
     }
   });
+  if (restoreY !== null) {
+    setTimeout(function () { applyScroll(restoreY); }, 400);
+  }
 });
 </script>
 {% endif %}
