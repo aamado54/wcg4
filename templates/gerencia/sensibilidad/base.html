@@ -59,12 +59,57 @@
   td.cell-yr-focus { background: #edf7f0; }
   td.cell-yr-proj { font-weight: 600; }
   details.ge-sens-fold-params > summary { cursor: pointer; font-weight: 600; font-size: 0.82rem; color: #1e4d3a; }
+
+  /* Títulos de cajas · un poco más legibles en Proyecciones 2027 */
+  .ge-sens-app .ge-panel-h {
+    font-size: 0.97rem;
+    font-weight: 700;
+    color: #1a3d2e;
+    letter-spacing: 0.015em;
+    padding-top: 0.75rem;
+    padding-bottom: 0.75rem;
+  }
+
+  .ge-sens-compare-thead .ge-sens-th-row--year th {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #2a4a3c;
+    background: #eef2f0;
+    border-bottom: 1px solid #d4e0da;
+    vertical-align: bottom;
+    padding-top: 0.55rem;
+    padding-bottom: 0.4rem;
+  }
+  .ge-sens-compare-thead .ge-sens-th-row--scenario th {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #3d5248;
+    background: #f6f8f7;
+    border-bottom: 2px solid #c5d5cc;
+    vertical-align: bottom;
+    padding-top: 0.35rem;
+    padding-bottom: 0.5rem;
+  }
+  .ge-sens-compare-thead .ge-sens-th-2027 {
+    text-align: center !important;
+    letter-spacing: 0.04em;
+  }
+  .ge-sens-compare-thead .ge-sens-th-contable {
+    font-weight: 600;
+    color: #4a5f55;
+    font-size: 0.76rem;
+  }
+  .ge-sens-compare-table thead th.ge-sens-col-hdr {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #1e4d3a;
+  }
 </style>
 {% block sens_extra_head %}{% endblock %}
 {% endblock %}
 {% block content %}
 {% include "includes/report_notes_styles.html" %}
-<div class="ge-wrap mx-auto mt-2 mb-4">
+<div class="ge-wrap ge-sens-app mx-auto mt-2 mb-4">
   <div class="mb-2 d-flex flex-wrap align-items-center justify-content-between gap-2">
     <div>
       <div class="ge-kicker mb-0">Centro Gerencial · What-if</div>

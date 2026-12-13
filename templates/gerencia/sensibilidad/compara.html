@@ -33,13 +33,18 @@
 <div class="ge-panel mb-3">
   <div class="ge-panel-h">{{ sec.title }}</div>
   <div class="ge-panel-b table-responsive">
-    <table class="table table-sm ge-table align-middle">
-      <thead>
-        <tr>
-          <th>Concepto</th>
-          <th class="text-end">2026</th>
+    <table class="table table-sm ge-table ge-sens-compare-table align-middle">
+      <thead class="ge-sens-compare-thead">
+        <tr class="ge-sens-th-row ge-sens-th-row--year">
+          <th scope="col">Año</th>
+          <th scope="col" class="text-end">2026</th>
+          <th scope="col" class="text-end ge-sens-th-2027" colspan="{{ compare_matrix.columns|length }}">2027</th>
+        </tr>
+        <tr class="ge-sens-th-row ge-sens-th-row--scenario">
+          <th scope="col">Escenario</th>
+          <th scope="col" class="text-end ge-sens-th-contable">contable</th>
           {% for col in compare_matrix.columns %}
-          <th class="text-end ge-sens-col-hdr">
+          <th scope="col" class="text-end ge-sens-col-hdr">
             {{ col.code }}
             {% with pill_help=col.info %}{% include "gerencia/_proy_info_pill.html" %}{% endwith %}
           </th>
