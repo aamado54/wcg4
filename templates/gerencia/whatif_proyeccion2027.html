@@ -96,13 +96,19 @@
   }
 </style>
 <div class="ge-wrap mx-auto mt-0 mb-4" id="proy2027-page">
+  {% if not proy_cierre_only %}
   <div class="ge-proy-page-head">
     <div class="d-flex align-items-center flex-wrap gap-2 ge-title-row">
-      <h1 class="ge-title mb-0">{% if proy_cierre_only %}2026 mes a mes{% else %}2026 cierre → 2027 proyección{% endif %}</h1>
+      <h1 class="ge-title mb-0">2026 cierre → 2027 proyección</h1>
       {% include "includes/report_info_btn.html" %}
     </div>
     <p class="ge-sub ge-proy-hidden-unit" hidden aria-hidden="true">Unidades <strong>{{ board.unit }}</strong>{% if board.fx_display %} · TC {{ board.fx_display }}{% endif %}</p>
   </div>
+  {% else %}
+  <div class="d-flex justify-content-end mb-2">
+    {% include "includes/report_info_btn.html" %}
+  </div>
+  {% endif %}
   {% if not proy_cierre_only %}
   <div class="ge-proy-wip" role="status" aria-live="polite">
     <div>

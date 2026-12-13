@@ -13,9 +13,6 @@
     <p class="ge-sub">Campos en porcentaje (10 = 10%). Metodología en ⓘ o al pie.</p>
   </div>
   {% include "gerencia/_nav.html" %}
-  <div class="ge-whatif-hub-switch mt-2 mb-3">
-    {% with whatif_section="hub" bu=bu %}{% include "gerencia/_whatif_switch.html" %}{% endwith %}
-  </div>
 
   <form method="post" class="row g-3 mt-1">
     {% csrf_token %}

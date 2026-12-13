@@ -1,5 +1,11 @@
 <nav class="ge-nav {% if nav_whatif_switch %}ge-nav--with-switch{% endif %}" aria-label="Centro Gerencial">
   {% for item in nav %}
+  {% if nav_whatif_switch and item.key == "escenarios" %}
+  {% with whatif_section=whatif_section|default:"proy2027" %}
+  {% include "gerencia/_whatif_switch.html" %}
+  {% endwith %}
+  {% elif nav_whatif_switch and item.key == "comando" %}
+  {% else %}
   {% if item.launch == "primary" %}
   <a href="{% url item.url_name %}"
      class="ge-nav-launch {% if item.active %}active{% endif %}">{{ item.label }}</a>
@@ -16,10 +22,6 @@
     <a class="{% if ccy == 'USD' %}on{% endif %}" href="{% url 'gerencia:set_ccy' %}?ccy=USD" title="Ver en dólares{% if fx %} · TC {{ fx }}{% endif %}">$</a>
   </div>
   {% endif %}
-  {% endfor %}
-  {% if nav_whatif_switch %}
-  {% with whatif_section=whatif_section|default:"proy2027" %}
-  {% include "gerencia/_whatif_switch.html" %}
-  {% endwith %}
   {% endif %}
+  {% endfor %}
 </nav>

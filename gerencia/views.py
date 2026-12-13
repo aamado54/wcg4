@@ -46,7 +46,7 @@ def _nav(active: str) -> list[dict]:
         ("liquidez", "Liquidez", "gerencia:liquidez", None),
         ("estructura", "Estructura", "gerencia:estructura", None),
         ("indices", "Índices", "gerencia:indices", None),
-        ("whatif", "What-if", "gerencia:whatif", None),
+        ("whatif", "What-if", "gerencia:whatif_proyeccion2027_legacy", None),
         ("detalle", "Detalle", "gerencia:detalle", None),
         ("escenarios", "Escenarios", "gerencia:escenarios", "secondary"),
         ("comando", "✦ Comando", "gerencia:comando", "primary"),
@@ -410,77 +410,9 @@ def _compare_rows(prev: dict | None, cur: dict, ccy: str, fx: float | None) -> l
 @risk_gerencia_required
 @require_http_methods(["GET", "POST"])
 def whatif(request):
+    """Vista 12 meses oculta: entrada What-if → 2026 mes a mes."""
     bu = _bu(request)
-    ccy = _ccy(request)
-    fx = _fx()
-    drivers = dict(engine.DEFAULT_DRIVERS)
-    saved = request.session.pop("gerencia_whatif", None)
-    if isinstance(saved, dict):
-        drivers.update({k: float(v) for k, v in saved.items() if k in drivers})
-    show_compare = False
-    if request.method == "POST":
-        for k in drivers:
-            if k in request.POST:
-                drivers[k] = engine.parse_pct(request.POST.get(k), drivers[k])
-        if request.POST.get("action") == "save":
-            name = (request.POST.get("scenario_name") or "").strip() or "Escenario"
-            sc = GerenciaScenario(
-                name=name,
-                notes=request.POST.get("notes") or "",
-                growth_cartera_f=drivers["growth_cartera_f"],
-                growth_cartera_l=drivers["growth_cartera_l"],
-                rate_activa_f=drivers["rate_activa_f"],
-                rate_activa_l=drivers["rate_activa_l"],
-                rate_pasiva_inv=drivers["rate_pasiva_inv"],
-                rate_pasiva_bancos=drivers["rate_pasiva_bancos"],
-                growth_overhead=drivers["growth_overhead"],
-                created_by=request.user,
-            )
-            result = engine.board_whatif(drivers=drivers, bu=bu, ccy=ccy, fx=fx)
-            sc.result_snapshot = {
-                "projected": result.get("projected"),
-                "deltas": result.get("deltas"),
-                "bu": bu,
-            }
-            sc.save()
-            messages.success(request, f"Escenario «{sc.name}» guardado.")
-            return redirect("gerencia:whatif")
-        if request.POST.get("action") == "run":
-            last = request.session.get("gerencia_whatif_last")
-            if isinstance(last, dict) and last.get("raw_rows"):
-                request.session["gerencia_whatif_prev"] = last
-        if request.POST.get("action") == "compare":
-            show_compare = True
-
-    board = engine.board_whatif(drivers=drivers, bu=bu, ccy=ccy, fx=fx)
-    request.session["gerencia_whatif_last"] = {
-        "drivers": drivers,
-        "raw_rows": _whatif_numeric(board),
-        "bu": bu,
-    }
-    prev = request.session.get("gerencia_whatif_prev")
-    if request.GET.get("compare") == "1":
-        show_compare = True
-    compare_rows = _compare_rows(prev if isinstance(prev, dict) else None, board, ccy, fx)
-    scenarios = GerenciaScenario.objects.all()[:12]
-    return render(
-        request,
-        "gerencia/whatif.html",
-        _page(
-            request,
-            "whatif",
-            board=board,
-            bu=bu,
-            drivers=drivers,
-            drivers_pct={k: engine.format_pct(v) for k, v in drivers.items()},
-            scenarios=scenarios,
-            compare_rows=compare_rows,
-            show_compare=show_compare and bool(compare_rows),
-            has_prev=bool(compare_rows),
-            whatif_section="hub",
-            breadcrumbs=_crumbs("What-if"),
-        ),
-    )
+    return redirect(f"{reverse('gerencia:whatif_proyeccion2027_legacy')}?bu={bu}")
 
 
 @risk_gerencia_required
@@ -634,7 +566,8 @@ def load_scenario(request, pk: int):
         "growth_overhead": sc.growth_overhead,
     }
     messages.info(request, f"Cargado escenario «{sc.name}».")
-    return redirect("gerencia:whatif")
+    bu = _bu(request)
+    return redirect(f"{reverse('gerencia:whatif_proyeccion2027_legacy')}?bu={bu}")
 
 
 @risk_gerencia_required

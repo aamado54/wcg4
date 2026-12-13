@@ -1,5 +1,5 @@
 {# Switch What-if. whatif_section: sens | proy2027 | sens2027. Vista 12 meses oculta temporalmente (ruta sigue activa). #}
-<div class="ge-whatif-switch" role="tablist" aria-label="What-if · vista activa">
+<div class="ge-whatif-switch" role="tablist" aria-label="What-if · vista activa (título)">
   <a class="ge-whatif-switch-opt d-none" hidden aria-hidden="true" tabindex="-1"
      href="{% url 'gerencia:whatif' %}?bu={{ bu }}">Sensibilidad · 12 meses</a>
   <a class="ge-whatif-switch-opt {% if whatif_section == 'proy2027' %}is-on{% endif %}"
