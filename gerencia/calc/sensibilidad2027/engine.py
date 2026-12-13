@@ -49,7 +49,7 @@ def parse_drivers(post) -> dict[str, float]:
         if raw is None or raw == "":
             continue
         if key.startswith("rate_") or key.startswith("growth_"):
-            d[key] = parse_pct(raw)
+            d[key] = parse_pct(raw, float(d[key]))
         else:
             d[key] = float(raw)
     return d
