@@ -78,9 +78,17 @@ def add_for_user(
     return obj
 
 
-def clear_for_user(user: AbstractBaseUser) -> None:
-    if user.is_authenticated:
-        GerenciaProyeccion2027Scenario.objects.filter(user=user).delete()
+def delete_for_user(user: AbstractBaseUser, ids: list[int]) -> int:
+    """Elimina escenarios del usuario por id (solo los que le pertenecen)."""
+    if not user.is_authenticated or not ids:
+        return 0
+    clean = [int(i) for i in ids if str(i).isdigit()]
+    if not clean:
+        return 0
+    qs = GerenciaProyeccion2027Scenario.objects.filter(user=user, pk__in=clean)
+    count = qs.count()
+    qs.delete()
+    return count
 
 
 def get_for_user(user: AbstractBaseUser, pk: int) -> dict | None:

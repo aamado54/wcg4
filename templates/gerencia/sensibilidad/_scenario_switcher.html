@@ -8,21 +8,27 @@
         BASE · Escenario base
       </button>
     </form>
-    {% for sc in compare_scenarios %}
-    <form method="post" class="d-inline">{% csrf_token %}
-      <input type="hidden" name="action" value="use_scenario">
-      <input type="hidden" name="scenario_id" value="{{ sc.id }}">
-      <button type="submit" class="btn btn-sm w-100 {% if live_title == sc.title %}btn-primary{% else %}btn-outline-secondary{% endif %}">
-        {{ sc.code|default:"?" }} · {{ sc.title }}
+    {% if compare_scenarios %}
+    <form method="post" class="ge-sens-scenario-manage">{% csrf_token %}
+      <p class="small text-muted mb-2">Marca los que quieras quitar y pulsa eliminar. «Cargar» los deja activos en Parámetros.</p>
+      {% for sc in compare_scenarios %}
+      <div class="ge-sens-scenario-row {% if live_title == sc.title %}is-active{% endif %}">
+        <input class="form-check-input mt-0 flex-shrink-0" type="checkbox" name="delete_pick" value="{{ sc.id }}" id="del_sc_{{ sc.id }}" aria-label="Eliminar {{ sc.title }}">
+        <label class="scenario-label text-truncate mb-0" for="del_sc_{{ sc.id }}" title="{{ sc.description|default:'' }}">
+          <strong>{{ sc.code|default:"?" }}</strong> · {{ sc.title }}
+        </label>
+        <button type="submit" name="load_scenario" value="{{ sc.id }}" class="btn btn-sm btn-outline-secondary flex-shrink-0 py-0 px-2">
+          Cargar
+        </button>
+      </div>
+      {% endfor %}
+      <button type="submit" name="action" value="delete_scenarios" class="btn btn-sm btn-outline-danger mt-2 w-100"
+        onclick="return this.form.querySelectorAll('input[name=delete_pick]:checked').length > 0 || (alert('Marca al menos un escenario.'), false);">
+        Eliminar seleccionados
       </button>
     </form>
-    {% empty %}
+    {% else %}
     <p class="small text-muted mb-0">Guarda variantes con «Guardar escenario» en Parámetros.</p>
-    {% endfor %}
-    {% if compare_scenarios %}
-    <form method="post" class="mt-1">{% csrf_token %}
-      <button type="submit" name="action" value="clear_scenarios" class="btn btn-sm btn-link text-muted p-0">Vaciar guardados</button>
-    </form>
     {% endif %}
   </div>
 </div>

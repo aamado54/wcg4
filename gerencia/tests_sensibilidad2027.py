@@ -107,3 +107,34 @@ class Sensibilidad2027ViewTests(TestCase):
         resp = self.client.get(reverse("gerencia:whatif_proyeccion2027"))
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, "Parámetros")
+
+    def test_delete_selected_scenarios_only(self):
+        from django.contrib.auth import get_user_model
+
+        from gerencia.models import GerenciaProyeccion2027Scenario
+
+        user = get_user_model().objects.get(username="caa")
+        keep = GerenciaProyeccion2027Scenario.objects.create(
+            user=user,
+            code="KEEP",
+            title="Mantener",
+            description="",
+            drivers=dict(DEFAULT_DRIVERS),
+        )
+        drop = GerenciaProyeccion2027Scenario.objects.create(
+            user=user,
+            code="DROP",
+            title="Borrar",
+            description="",
+            drivers=dict(DEFAULT_DRIVERS),
+        )
+        resp = self.client.post(
+            reverse("gerencia:sensibilidad_parametros"),
+            {"action": "delete_scenarios", "delete_pick": [str(drop.pk)]},
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertFalse(GerenciaProyeccion2027Scenario.objects.filter(pk=drop.pk).exists())
+        self.assertTrue(GerenciaProyeccion2027Scenario.objects.filter(pk=keep.pk).exists())
+        resp = self.client.get(reverse("gerencia:sensibilidad_parametros"))
+        self.assertNotContains(resp, "Borrar")
+        self.assertContains(resp, "Mantener")

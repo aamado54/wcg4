@@ -20,7 +20,7 @@ from .calc.sensibilidad2027 import (
 from .proyeccion2027_store import (
     MAX_SAVED,
     add_for_user,
-    clear_for_user,
+    delete_for_user,
     codes_for_user,
     get_for_user,
     import_session_scenarios,
@@ -143,7 +143,7 @@ def _handle_post(request):
         messages.info(request, "Parámetros del escenario base.")
         return
     if action == "use_scenario":
-        raw = request.POST.get("scenario_id", "")
+        raw = request.POST.get("scenario_id") or request.POST.get("load_scenario", "")
         if str(raw).isdigit():
             sc = get_for_user(request.user, int(raw))
             if sc:
@@ -162,6 +162,33 @@ def _handle_post(request):
                 picked.append(str(sc["id"]))
         request.session[SESSION_COMPARE_SEL] = picked
         messages.info(request, "Selección de comparación actualizada.")
+        return
+    if action == "delete_scenarios":
+        delete_ids = [int(x) for x in request.POST.getlist("delete_pick") if str(x).isdigit()]
+        removed = delete_for_user(request.user, delete_ids)
+        if removed:
+            dead = {str(i) for i in delete_ids}
+            sel = request.session.get(SESSION_COMPARE_SEL)
+            if isinstance(sel, list):
+                request.session[SESSION_COMPARE_SEL] = [
+                    x for x in sel if x == "live" or x not in dead
+                ]
+            messages.success(
+                request,
+                f"Eliminado{'s' if removed != 1 else ''} {removed} escenario{'s' if removed != 1 else ''}.",
+            )
+        else:
+            messages.warning(request, "Marca al menos un escenario para eliminar.")
+        return
+    load_id = request.POST.get("load_scenario", "")
+    if load_id and str(load_id).isdigit():
+        sc = get_for_user(request.user, int(load_id))
+        if sc:
+            request.session[SESSION_DRIVERS] = dict(sc.get("drivers") or DEFAULT_DRIVERS)
+            request.session[SESSION_TITLE] = sc.get("title") or "Escenario"
+            request.session[SESSION_DESC] = sc.get("description") or ""
+            request.session[SESSION_CODE] = (sc.get("code") or "ESC")[:7].upper()
+            messages.success(request, f"Activo: «{sc.get('title')}».")
         return
     drivers = parse_drivers(request.POST)
     request.session[SESSION_DRIVERS] = drivers
@@ -192,10 +219,6 @@ def _handle_post(request):
             drivers=drivers,
         )
         messages.success(request, f"«{title}» ({code}) guardado (máx. {MAX_SAVED}).")
-    elif action == "clear_scenarios":
-        clear_for_user(request.user)
-        request.session[SESSION_COMPARE_SEL] = []
-        messages.info(request, "Escenarios vacíos.")
 
 
 def _columns_for_comparison(request, compare: list[dict]) -> list[dict]:

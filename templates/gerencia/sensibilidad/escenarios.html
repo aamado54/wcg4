@@ -9,21 +9,7 @@
     {{ board.compare_chart|json_script:"sens-compare-chart" }}
   </div>
 </div>
-{% if compare_scenarios %}
-<div class="ge-panel mb-3">
-  <div class="ge-panel-h">Guardados</div>
-  <div class="ge-panel-b">
-    <ul class="small mb-2">
-      {% for sc in compare_scenarios %}
-      <li><strong>{{ sc.title }}</strong>{% if sc.description %} — {{ sc.description }}{% endif %}</li>
-      {% endfor %}
-    </ul>
-    <form method="post">{% csrf_token %}
-      <button class="btn btn-sm btn-link text-muted" type="submit" name="action" value="clear_scenarios">Vaciar guardados</button>
-    </form>
-  </div>
-</div>
-{% endif %}
+{% include "gerencia/sensibilidad/_scenario_switcher.html" %}
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   const el = document.getElementById('sens-compare-chart');

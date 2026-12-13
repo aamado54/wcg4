@@ -48,6 +48,13 @@
   th.ge-sens-col-hdr { white-space: nowrap; vertical-align: bottom; font-size: 0.72rem; }
   th.ge-sens-col-hdr .report-info-pill { vertical-align: middle; }
   .ge-sens-scenario-list .btn { text-align: left; }
+  .ge-sens-scenario-row {
+    display: flex; align-items: center; gap: 0.45rem; margin-bottom: 0.4rem;
+    padding: 0.25rem 0.35rem; border-radius: 6px; font-size: 0.82rem;
+  }
+  .ge-sens-scenario-row.is-active { background: rgba(30, 77, 58, 0.08); }
+  .ge-sens-scenario-row .scenario-label { flex: 1; min-width: 0; cursor: pointer; }
+  .ge-sens-scenario-manage .form-check-input { cursor: pointer; }
   td.cell-yr-past { color: #454f4b; }
   td.cell-yr-focus { background: #edf7f0; }
   td.cell-yr-proj { font-weight: 600; }
