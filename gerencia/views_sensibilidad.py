@@ -88,11 +88,6 @@ def _live_meta(request) -> tuple[str, str, str]:
     return title, description, code
 
 
-def _drivers_match_base(drivers: dict) -> bool:
-    d = drivers or {}
-    return all(d.get(k) == DEFAULT_DRIVERS.get(k) for k in DEFAULT_DRIVERS)
-
-
 def _base_compare_column() -> dict:
     return {
         "id": "base",
@@ -176,8 +171,6 @@ def _handle_post(request):
         picked = []
         if request.POST.get("compare_base") == "on":
             picked.append("base")
-        if request.POST.get("compare_live") == "on":
-            picked.append("live")
         for sc in compare:
             if request.POST.get(f"compare_pick_{sc['id']}") == "on":
                 picked.append(str(sc["id"]))
@@ -192,7 +185,7 @@ def _handle_post(request):
             sel = request.session.get(SESSION_COMPARE_SEL)
             if isinstance(sel, list):
                 request.session[SESSION_COMPARE_SEL] = [
-                    x for x in sel if x == "live" or x not in dead
+                    x for x in sel if x not in dead
                 ]
             messages.success(
                 request,
@@ -242,29 +235,21 @@ def _handle_post(request):
         messages.success(request, f"«{title}» ({code}) guardado (máx. {MAX_SAVED}).")
 
 
-def _columns_for_comparison(request, compare: list[dict]) -> list[dict]:
+def _compare_selection(request, compare: list[dict]) -> list[str]:
+    """Ids elegidos: ``base`` y/o pk de escenarios guardados (sin «en pantalla»)."""
     sel = request.session.get(SESSION_COMPARE_SEL)
     if not isinstance(sel, list):
-        sel = ["base", "live"] + [str(sc["id"]) for sc in compare]
+        sel = ["base"] + [str(sc["id"]) for sc in compare]
+    else:
+        sel = [x for x in sel if x != "live"]
+    return sel
+
+
+def _columns_for_comparison(request, compare: list[dict]) -> list[dict]:
+    sel = _compare_selection(request, compare)
     cols = []
-    title, description, code = _live_meta(request)
-    drivers = _load_drivers(request)
     if "base" in sel:
         cols.append(_base_compare_column())
-    if "live" in sel:
-        if "base" in sel and _drivers_match_base(drivers):
-            pass
-        else:
-            cols.append(
-                {
-                    "id": "live",
-                    "code": (code or BASE_SCENARIO_CODE)[:7],
-                    "title": title,
-                    "description": description,
-                    "drivers": drivers,
-                    "info": f"{title}\n\n{description}".strip(),
-                }
-            )
     for sc in compare:
         if str(sc["id"]) not in sel:
             continue
@@ -311,11 +296,11 @@ def sensibilidad_compara(request):
     if request.method == "POST":
         _handle_post(request)
     compare = _saved_scenarios(request)
-    if request.session.get(SESSION_COMPARE_SEL) is None:
-        request.session[SESSION_COMPARE_SEL] = ["base", "live"] + [
-            str(sc["id"]) for sc in compare
-        ]
-    picked = request.session.get(SESSION_COMPARE_SEL) or []
+    picked = _compare_selection(request, compare)
+    if request.session.get(SESSION_COMPARE_SEL) is None or "live" in (
+        request.session.get(SESSION_COMPARE_SEL) or []
+    ):
+        request.session[SESSION_COMPARE_SEL] = picked
     cols = _columns_for_comparison(request, compare)
     matrix = build_scenario_comparison(cols, fx_usd_gtq=_fx()) if cols else None
     pick_ids = {int(x) for x in picked if str(x).isdigit()}
@@ -324,7 +309,6 @@ def sensibilidad_compara(request):
         "compara",
         compare_matrix=matrix,
         compare_pick_base="base" in picked,
-        compare_pick_live="live" in picked,
         compare_pick_ids=pick_ids,
     )
     return render(request, "gerencia/sensibilidad/compara.html", ctx)

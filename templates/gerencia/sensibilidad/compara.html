@@ -1,6 +1,6 @@
 {% extends "gerencia/sensibilidad/base.html" %}
 {% block sens_page_title %}Compara escenarios{% endblock %}
-{% block sens_intro %}Marca los escenarios que quieras contrastar (incluido el <strong>BASE</strong> de referencia y el que tienes en pantalla) y revisa la tabla: cierre 2026 + proyección dic 2027 por columna.{% endblock %}
+{% block sens_intro %}Marca el <strong>BASE</strong> de referencia y los escenarios guardados que quieras contrastar; revisa la tabla con cierre 2026 (contable) y proyección dic 2027 por escenario.{% endblock %}
 {% block sens_body %}
 <div class="ge-sens-center-col mb-3">
   <form method="post" class="ge-panel">
@@ -10,10 +10,6 @@
       <label>
         <input type="checkbox" name="compare_base" {% if compare_pick_base %}checked{% endif %}>
         <span><strong>BASE</strong> · Escenario base</span>
-      </label>
-      <label>
-        <input type="checkbox" name="compare_live" {% if compare_pick_live %}checked{% endif %}>
-        <span><strong>{{ live_code }}</strong> · En pantalla — {{ live_title }}</span>
       </label>
       {% for sc in compare_scenarios %}
       <label>

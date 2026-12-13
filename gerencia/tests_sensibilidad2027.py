@@ -98,6 +98,8 @@ class Sensibilidad2027ViewTests(TestCase):
         self.assertContains(resp, "Escenarios a comparar")
         self.assertContains(resp, 'name="compare_base"')
         self.assertContains(resp, "BASE</strong> · Escenario base")
+        self.assertNotContains(resp, 'name="compare_live"')
+        self.assertNotContains(resp, "En pantalla")
 
     def test_compara_base_toggle(self):
         session = self.client.session
