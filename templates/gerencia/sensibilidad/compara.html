@@ -1,12 +1,16 @@
 {% extends "gerencia/sensibilidad/base.html" %}
 {% block sens_page_title %}Compara escenarios{% endblock %}
-{% block sens_intro %}Aquí puedes comparar los valores proyectados a dic 2027 entre escenarios guardados y el que tienes en pantalla. Marca cuáles incluir y revisa la tabla (cierre 2026 + cada escenario).{% endblock %}
+{% block sens_intro %}Marca los escenarios que quieras contrastar (incluido el <strong>BASE</strong> de referencia y el que tienes en pantalla) y revisa la tabla: cierre 2026 + proyección dic 2027 por columna.{% endblock %}
 {% block sens_body %}
 <div class="ge-sens-center-col mb-3">
   <form method="post" class="ge-panel">
     {% csrf_token %}
     <div class="ge-panel-h">Escenarios a comparar</div>
     <div class="ge-panel-b ge-sens-compare-pick">
+      <label>
+        <input type="checkbox" name="compare_base" {% if compare_pick_base %}checked{% endif %}>
+        <span><strong>BASE</strong> · Escenario base</span>
+      </label>
       <label>
         <input type="checkbox" name="compare_live" {% if compare_pick_live %}checked{% endif %}>
         <span><strong>{{ live_code }}</strong> · En pantalla — {{ live_title }}</span>

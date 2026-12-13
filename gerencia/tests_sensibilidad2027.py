@@ -96,6 +96,29 @@ class Sensibilidad2027ViewTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, "Compara escenarios")
         self.assertContains(resp, "Escenarios a comparar")
+        self.assertContains(resp, 'name="compare_base"')
+        self.assertContains(resp, "BASE</strong> · Escenario base")
+
+    def test_compara_base_toggle(self):
+        session = self.client.session
+        session["gerencia_sens2027_drivers"] = {
+            **DEFAULT_DRIVERS,
+            "rate_activa_f": DEFAULT_DRIVERS["rate_activa_f"] + 0.01,
+        }
+        session["gerencia_sens_live_title"] = "Prueba vivo"
+        session["gerencia_sens_live_code"] = "VIVO"
+        session.save()
+        resp = self.client.post(
+            reverse("gerencia:sensibilidad_compara"),
+            {
+                "action": "save_compare_selection",
+                "compare_base": "on",
+            },
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(self.client.session.get("gerencia_sens2027_compare_sel"), ["base"])
+        cols = resp.context["compare_matrix"]["columns"]
+        self.assertEqual([c["code"] for c in cols], ["BASE"])
 
     def test_legacy_proyeccion_still_available(self):
         resp = self.client.get(reverse("gerencia:whatif_proyeccion2027_legacy"))
