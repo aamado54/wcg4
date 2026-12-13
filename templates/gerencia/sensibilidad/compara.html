@@ -13,7 +13,7 @@
       </label>
       {% for sc in compare_scenarios %}
       <label>
-        <input type="checkbox" name="compare_pick_{{ forloop.counter0 }}" {% if forloop.counter0 in compare_pick_indices %}checked{% endif %}>
+        <input type="checkbox" name="compare_pick_{{ sc.id }}" {% if sc.id in compare_pick_ids %}checked{% endif %}>
         <span><strong>{{ sc.code|default:"?" }}</strong> · {{ sc.title }}</span>
       </label>
       {% empty %}

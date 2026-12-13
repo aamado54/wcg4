@@ -11,7 +11,7 @@
     {% for sc in compare_scenarios %}
     <form method="post" class="d-inline">{% csrf_token %}
       <input type="hidden" name="action" value="use_scenario">
-      <input type="hidden" name="scenario_index" value="{{ forloop.counter0 }}">
+      <input type="hidden" name="scenario_id" value="{{ sc.id }}">
       <button type="submit" class="btn btn-sm w-100 {% if live_title == sc.title %}btn-primary{% else %}btn-outline-secondary{% endif %}">
         {{ sc.code|default:"?" }} · {{ sc.title }}
       </button>

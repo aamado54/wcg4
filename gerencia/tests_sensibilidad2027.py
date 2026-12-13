@@ -66,10 +66,25 @@ class Sensibilidad2027ViewTests(TestCase):
     def setUp(self):
         from django.contrib.auth import get_user_model
 
+        from gerencia.models import GerenciaProyeccion2027Scenario
+
         User = get_user_model()
         User.objects.create_user("caa", password="x")
         self.client = Client()
         self.client.login(username="caa", password="x")
+        GerenciaProyeccion2027Scenario.objects.create(
+            user=User.objects.get(username="caa"),
+            code="T1",
+            title="Test uno",
+            description="",
+            drivers=dict(DEFAULT_DRIVERS),
+        )
+
+    def test_saved_scenario_visible_from_db(self):
+        resp = self.client.get(reverse("gerencia:sensibilidad_compara"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "T1")
+        self.assertContains(resp, "Test uno")
 
     def test_sensibilidad_home_redirects_parametros(self):
         resp = self.client.get(reverse("gerencia:sensibilidad"))

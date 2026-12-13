@@ -67,6 +67,35 @@ class GerenciaScenario(models.Model):
         return self.name
 
 
+class GerenciaProyeccion2027Scenario(models.Model):
+    """Escenario guardado · Proyecciones 2027 (por usuario)."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="proyeccion2027_scenarios",
+    )
+    code = models.CharField(max_length=7)
+    title = models.CharField(max_length=200)
+    description = models.TextField(blank=True, default="")
+    drivers = models.JSONField(default=dict)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "Escenario Proyección 2027"
+        verbose_name_plural = "Escenarios Proyección 2027"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "code"],
+                name="gerencia_proy2027_user_code_uniq",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.code} · {self.title}"
+
+
 class GerenciaStressReport(models.Model):
     """Reporte documental ligado a escenarios de stress (PDF público; MD para análisis interno)."""
 

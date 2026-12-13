@@ -17,11 +17,20 @@ from .calc.sensibilidad2027 import (
     build_scenario_comparison,
     parse_drivers,
 )
+from .proyeccion2027_store import (
+    MAX_SAVED,
+    add_for_user,
+    clear_for_user,
+    codes_for_user,
+    get_for_user,
+    import_session_scenarios,
+    list_for_user,
+)
 from .views import _bu, _ccy, _fx, _page
 
 
 SESSION_DRIVERS = "gerencia_sens2027_drivers"
-SESSION_COMPARE = "gerencia_sens2027_compare"
+SESSION_COMPARE_LEGACY = "gerencia_sens2027_compare"
 SESSION_TITLE = "gerencia_sens_live_title"
 SESSION_DESC = "gerencia_sens_live_desc"
 SESSION_CODE = "gerencia_sens_live_code"
@@ -32,8 +41,6 @@ SENS_TABS = (
     ("resultados", "Resultados", "gerencia:sensibilidad_resultados"),
     ("compara", "Compara escenarios", "gerencia:sensibilidad_compara"),
 )
-
-MAX_SAVED_SCENARIOS = 12
 
 
 def _normalize_code(raw: str, title: str, *, used: set[str]) -> str:
@@ -52,6 +59,17 @@ def _normalize_code(raw: str, title: str, *, used: set[str]) -> str:
     return code
 
 
+def _sync_scenarios_from_session(request) -> None:
+    legacy = request.session.pop(SESSION_COMPARE_LEGACY, None)
+    if legacy:
+        import_session_scenarios(request.user, legacy)
+
+
+def _saved_scenarios(request) -> list[dict]:
+    _sync_scenarios_from_session(request)
+    return list_for_user(request.user)
+
+
 def _load_drivers(request) -> dict:
     drivers = dict(DEFAULT_DRIVERS)
     saved = request.session.get(SESSION_DRIVERS)
@@ -67,19 +85,6 @@ def _live_meta(request) -> tuple[str, str, str]:
     return title, description, code
 
 
-def _compare_pick_indices(request, compare_len: int) -> list[int]:
-    raw = request.session.get(SESSION_COMPARE_SEL)
-    if not isinstance(raw, list):
-        return list(range(compare_len))
-    out = []
-    for x in raw:
-        if str(x).isdigit():
-            i = int(x)
-            if 0 <= i < compare_len:
-                out.append(i)
-    return out
-
-
 def _legacy_cierre_board(request) -> dict:
     return engine.board_proyeccion2027(
         drivers=dict(engine.DEFAULT_DRIVERS_2027),
@@ -92,7 +97,7 @@ def _legacy_cierre_board(request) -> dict:
 
 def _sens_page(request, tab: str, **extra):
     drivers = extra.pop("drivers", _load_drivers(request))
-    compare = list(request.session.get(SESSION_COMPARE) or [])
+    compare = _saved_scenarios(request)
     live_title, live_description, live_code = _live_meta(request)
     board = build_board(
         drivers,
@@ -129,7 +134,7 @@ def _sens_page(request, tab: str, **extra):
 
 def _handle_post(request):
     action = request.POST.get("action") or "run"
-    compare = list(request.session.get(SESSION_COMPARE) or [])
+    compare = _saved_scenarios(request)
     if action == "use_base":
         request.session[SESSION_DRIVERS] = dict(DEFAULT_DRIVERS)
         request.session[SESSION_TITLE] = "Escenario base"
@@ -138,11 +143,10 @@ def _handle_post(request):
         messages.info(request, "Parámetros del escenario base.")
         return
     if action == "use_scenario":
-        raw = request.POST.get("scenario_index", "")
+        raw = request.POST.get("scenario_id", "")
         if str(raw).isdigit():
-            idx = int(raw)
-            if 0 <= idx < len(compare):
-                sc = compare[idx]
+            sc = get_for_user(request.user, int(raw))
+            if sc:
                 request.session[SESSION_DRIVERS] = dict(sc.get("drivers") or DEFAULT_DRIVERS)
                 request.session[SESSION_TITLE] = sc.get("title") or "Escenario"
                 request.session[SESSION_DESC] = sc.get("description") or ""
@@ -153,9 +157,9 @@ def _handle_post(request):
         picked = []
         if request.POST.get("compare_live") == "on":
             picked.append("live")
-        for i in range(len(compare)):
-            if request.POST.get(f"compare_pick_{i}") == "on":
-                picked.append(str(i))
+        for sc in compare:
+            if request.POST.get(f"compare_pick_{sc['id']}") == "on":
+                picked.append(str(sc["id"]))
         request.session[SESSION_COMPARE_SEL] = picked
         messages.info(request, "Selección de comparación actualizada.")
         return
@@ -174,25 +178,22 @@ def _handle_post(request):
         request.session[SESSION_DESC] = live_description
     if action == "add_scenario":
         title = live_title or f"Escenario {len(compare) + 1}"
-        used = {str(sc.get("code", "")).upper() for sc in compare}
+        used = codes_for_user(request.user)
         code = _normalize_code(
             live_code_raw or request.session.get(SESSION_CODE, ""),
             title,
             used=used,
         )
-        compare = [
-            {
-                "code": code,
-                "title": title,
-                "description": live_description,
-                "drivers": {k: drivers[k] for k in DEFAULT_DRIVERS},
-            }
-        ] + compare
-        compare = compare[:MAX_SAVED_SCENARIOS]
-        request.session[SESSION_COMPARE] = compare
-        messages.success(request, f"«{title}» ({code}) guardado (máx. {MAX_SAVED_SCENARIOS}).")
+        add_for_user(
+            request.user,
+            code=code,
+            title=title,
+            description=live_description,
+            drivers=drivers,
+        )
+        messages.success(request, f"«{title}» ({code}) guardado (máx. {MAX_SAVED}).")
     elif action == "clear_scenarios":
-        request.session[SESSION_COMPARE] = []
+        clear_for_user(request.user)
         request.session[SESSION_COMPARE_SEL] = []
         messages.info(request, "Escenarios vacíos.")
 
@@ -200,7 +201,7 @@ def _handle_post(request):
 def _columns_for_comparison(request, compare: list[dict]) -> list[dict]:
     sel = request.session.get(SESSION_COMPARE_SEL)
     if not isinstance(sel, list):
-        sel = ["live"] + [str(i) for i in range(len(compare))]
+        sel = ["live"] + [str(sc["id"]) for sc in compare]
     cols = []
     title, description, code = _live_meta(request)
     drivers = _load_drivers(request)
@@ -215,16 +216,16 @@ def _columns_for_comparison(request, compare: list[dict]) -> list[dict]:
                 "info": f"{title}\n\n{description}".strip(),
             }
         )
-    for i, sc in enumerate(compare):
-        if str(i) not in sel:
+    for sc in compare:
+        if str(sc["id"]) not in sel:
             continue
         info = sc.get("title") or ""
         if sc.get("description"):
             info = f"{info}\n\n{sc['description']}" if info else sc["description"]
         cols.append(
             {
-                "id": f"saved-{i}",
-                "code": (sc.get("code") or f"S{i+1}")[:7],
+                "id": sc["id"],
+                "code": (sc.get("code") or "?")[:7],
                 "title": sc.get("title") or "",
                 "description": sc.get("description") or "",
                 "drivers": sc.get("drivers") or DEFAULT_DRIVERS,
@@ -260,18 +261,19 @@ def sensibilidad_resultados(request):
 def sensibilidad_compara(request):
     if request.method == "POST":
         _handle_post(request)
-    compare = list(request.session.get(SESSION_COMPARE) or [])
+    compare = _saved_scenarios(request)
     if request.session.get(SESSION_COMPARE_SEL) is None:
-        request.session[SESSION_COMPARE_SEL] = ["live"] + [str(i) for i in range(len(compare))]
+        request.session[SESSION_COMPARE_SEL] = ["live"] + [str(sc["id"]) for sc in compare]
     picked = request.session.get(SESSION_COMPARE_SEL) or []
     cols = _columns_for_comparison(request, compare)
     matrix = build_scenario_comparison(cols, fx_usd_gtq=_fx()) if cols else None
+    pick_ids = {int(x) for x in picked if str(x).isdigit()}
     ctx = _sens_page(
         request,
         "compara",
         compare_matrix=matrix,
         compare_pick_live="live" in picked,
-        compare_pick_indices=_compare_pick_indices(request, len(compare)),
+        compare_pick_ids=pick_ids,
     )
     return render(request, "gerencia/sensibilidad/compara.html", ctx)
 
