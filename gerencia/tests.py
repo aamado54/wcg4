@@ -213,18 +213,19 @@ class GerenciaViewTests(TestCase):
         resp = self.client.get(reverse("gerencia:whatif"))
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, "Comparar con anterior")
-        self.assertContains(resp, "Sensibilidad 2027")
+        self.assertContains(resp, "Proyección 2027")
 
     def test_whatif_proyeccion2027_200(self):
         resp = self.client.get(reverse("gerencia:whatif_proyeccion2027"))
         self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "Sensibilidad 2027")
+        self.assertContains(resp, "Proyección 2027")
         self.assertContains(resp, "Utilidad consolidada")
 
     def test_whatif_proyeccion2027_legacy(self):
         resp = self.client.get(reverse("gerencia:whatif_proyeccion2027_legacy"))
         self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "Hacia 2027")
+        self.assertContains(resp, "Cierre estimado 2026")
+        self.assertNotContains(resp, "Hacia 2027")
 
     def test_whatif_proyeccion2027_partial_cuadro(self):
         url = reverse("gerencia:whatif_proyeccion2027")

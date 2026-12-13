@@ -95,6 +95,7 @@
     </div>
     <p class="ge-sub ge-proy-hidden-unit" hidden aria-hidden="true">Unidades <strong>{{ board.unit }}</strong>{% if board.fx_display %} · TC {{ board.fx_display }}{% endif %}</p>
   </div>
+  {% if not proy_cierre_only %}
   <div class="ge-proy-wip" role="status" aria-live="polite">
     <div>
       <span class="ge-proy-wip-badge">En validación</span>
@@ -108,13 +109,16 @@
       para consulta gerencial se habilitará cuando ese proceso esté cerrado.
     </p>
   </div>
+  {% endif %}
   {% include "gerencia/_nav.html" %}
+  {% with whatif_section="proy2027" %}{% include "gerencia/_whatif_switch.html" %}{% endwith %}
 
   {% if board.status != "ok" %}
   <div class="ge-panel"><div class="ge-panel-b text-muted">Sin datos financieros.</div></div>
   {% else %}
 
   <div class="ge-proy-layout">
+    {% if not proy_cierre_only %}
     <div class="ge-proy-col-ctrl">
       <form method="post" class="proy-persist-scroll" id="proy-controls-form">
       {% csrf_token %}
@@ -175,10 +179,11 @@
       </div>
       </form>
     </div>
+    {% endif %}
 
     <div class="ge-proy-col-main">
 
-      <details class="ge-fold">
+      <details class="ge-fold" open>
         <summary>Narrativa · enero–octubre y cierre 2026</summary>
         <div class="ge-fold-b">
           <div class="ge-story-act" id="act-1">
@@ -217,6 +222,7 @@
         </div>
       </details>
 
+      {% if not proy_cierre_only %}
       <details class="ge-fold" open id="hacia-2027">
         <summary>Hacia 2027</summary>
         <div class="ge-fold-b">
@@ -359,6 +365,7 @@
           {% endif %}{% endfor %}
         </div>
       </details>
+      {% endif %}
     </div>
   </div>
   {% endif %}

@@ -22,9 +22,6 @@ SENS_TABS = (
     ("home", "Inicio", "gerencia:sensibilidad"),
     ("parametros", "Parámetros", "gerencia:sensibilidad_parametros"),
     ("resultados", "Resultados", "gerencia:sensibilidad_resultados"),
-    ("grafico", "Gráfico 2026", "gerencia:sensibilidad_grafico"),
-    ("escenarios", "Escenarios", "gerencia:sensibilidad_escenarios"),
-    ("referencia", "Referencia Excel", "gerencia:sensibilidad_referencia"),
 )
 
 
@@ -79,6 +76,7 @@ def _sens_page(request, tab: str, **extra):
         live_title=live_title,
         live_description=live_description,
         whatif_section="sens2027",
+        bu=_bu(request),
         breadcrumbs=[],
         nav_hide=("escenarios", "comando"),
         nav_whatif_switch=True,
@@ -88,12 +86,29 @@ def _sens_page(request, tab: str, **extra):
 
 
 def _handle_post(request):
+    action = request.POST.get("action") or "run"
+    compare = list(request.session.get(SESSION_COMPARE) or [])
+    if action == "use_base":
+        request.session[SESSION_DRIVERS] = dict(DEFAULT_DRIVERS)
+        request.session[SESSION_TITLE] = "Escenario base"
+        request.session[SESSION_DESC] = ""
+        messages.info(request, "Parámetros del escenario base.")
+        return
+    if action == "use_scenario":
+        raw = request.POST.get("scenario_index", "")
+        if str(raw).isdigit():
+            idx = int(raw)
+            if 0 <= idx < len(compare):
+                sc = compare[idx]
+                request.session[SESSION_DRIVERS] = dict(sc.get("drivers") or DEFAULT_DRIVERS)
+                request.session[SESSION_TITLE] = sc.get("title") or "Escenario"
+                request.session[SESSION_DESC] = sc.get("description") or ""
+                messages.success(request, f"Activo: «{sc.get('title')}».")
+        return
     drivers = parse_drivers(request.POST)
     request.session[SESSION_DRIVERS] = drivers
-    action = request.POST.get("action") or "run"
     live_title = (request.POST.get("live_title") or "").strip()
     live_description = (request.POST.get("live_description") or "").strip()
-    compare = list(request.session.get(SESSION_COMPARE) or [])
     if live_title:
         request.session[SESSION_TITLE] = live_title
     if live_description or action in ("run", "add_scenario"):

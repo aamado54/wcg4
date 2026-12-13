@@ -605,6 +605,7 @@ def whatif_proyeccion2027(request):
         live_description=live_description,
         grid_opts=grid_opts,
         proy_scroll_restore=proy_scroll_restore,
+        proy_cierre_only=True,
         whatif_section="proy2027",
         breadcrumbs=[],
         nav_hide=("escenarios", "comando"),

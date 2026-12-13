@@ -1,5 +1,5 @@
 {% extends "base_wcg.html" %}
-{% block title %}{% block sens_page_title %}Sensibilidad 2027{% endblock %} — Centro Gerencial{% endblock %}
+{% block title %}{% block sens_page_title %}Proyección 2027{% endblock %} — Centro Gerencial{% endblock %}
 {% block extra_head %}{% include "gerencia/_styles.html" %}
 <style>
   .ge-sens-subnav { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.75rem 0 1rem; }
@@ -8,14 +8,24 @@
     border: 1px solid #c8ddd4; color: #1e4d3a; background: #fff;
   }
   .ge-sens-subnav a.is-on { background: #1e4d3a; color: #fff; border-color: #1e4d3a; }
-  .ge-sens-legacy-link { font-size: 0.72rem; margin-left: auto; align-self: center; }
-  .ge-chart-box { position: relative; height: 300px; }
-  .ge-sens-intro { font-size: 0.85rem; color: #4a5d55; max-width: 52rem; }
-  .ge-proy-takeaway { font-size: 0.78rem; background: #f4faf6; border-radius: 6px; padding: 0.35rem 0.55rem; margin-top: 0.5rem; }
+  .ge-sens-intro { font-size: 0.85rem; color: #4a5d55; max-width: 40rem; line-height: 1.45; }
+  .ge-sens-param-shell { max-width: 36rem; }
+  .ge-sens-param-block {
+    border-radius: 8px; padding: 0.55rem 0.65rem; margin-bottom: 0.65rem;
+    border: 1px solid #d4e4dc; background: #f7fbf9;
+  }
+  .ge-sens-param-block--rates { background: #f8f9fc; border-color: #d8dce8; }
+  .ge-sens-param-block h3 {
+    font-size: 0.78rem; font-weight: 700; color: #1e4d3a; margin: 0 0 0.35rem;
+  }
+  .ge-sens-param-block p.help { font-size: 0.72rem; color: #5a6b63; margin: 0 0 0.45rem; }
+  .ge-sens-param-block label { font-size: 0.74rem; margin-bottom: 0.1rem; display: block; }
+  .ge-sens-field { margin-bottom: 0.35rem; }
+  .ge-sens-scenario-list .btn { text-align: left; }
   td.cell-proj { background: #f0faf4; font-weight: 600; }
+  details.ge-sens-fold-params > summary { cursor: pointer; font-weight: 600; font-size: 0.82rem; color: #1e4d3a; }
 </style>
 {% block sens_extra_head %}{% endblock %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
 {% endblock %}
 {% block content %}
 {% include "includes/report_notes_styles.html" %}
@@ -23,18 +33,22 @@
   <div class="mb-2">
     <div class="ge-kicker">Centro Gerencial · What-if</div>
     <div class="d-flex align-items-center flex-wrap gap-2 ge-title-row">
-      <h1 class="ge-title mb-0">Sensibilidad 2027</h1>
+      <h1 class="ge-title mb-0">Proyección 2027</h1>
       {% include "includes/report_info_btn.html" %}
     </div>
-    <p class="ge-sub">Proyección anual dic 2027 desde cierre fijo 2026 · miles USD (semilla <em>wc-calculos</em>).</p>
+    <p class="ge-sub">Cierre fijo 2026 · proyección anual a diciembre 2027 (miles USD).</p>
   </div>
   {% include "gerencia/_nav.html" %}
   {% with whatif_section="sens2027" %}{% include "gerencia/_whatif_switch.html" %}{% endwith %}
-  <nav class="ge-sens-subnav" aria-label="Sensibilidad 2027">
+  <p class="ge-sens-intro mt-2 mb-1">
+    <strong>Inicio</strong> resume el efecto en utilidad;
+    <strong>Parámetros</strong> define el escenario (crecimientos dic 2026→2027 y tasas sobre saldos promedio);
+    <strong>Resultados</strong> muestra el cuadro histórico y la columna 2027 simulada.
+  </p>
+  <nav class="ge-sens-subnav" aria-label="Proyección 2027">
     {% for t in sens_tabs %}
     <a class="{% if t.active %}is-on{% endif %}" href="{% url t.url_name %}">{{ t.label }}</a>
     {% endfor %}
-    <a class="ge-sens-legacy-link text-muted" href="{% url 'gerencia:whatif_proyeccion2027_legacy' %}">Modelo mensual anterior</a>
   </nav>
   {% block sens_body %}{% endblock %}
 </div>

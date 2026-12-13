@@ -1,0 +1,27 @@
+<div class="ge-panel mb-3 ge-sens-scenario-list">
+  <div class="ge-panel-h">Escenarios</div>
+  <div class="ge-panel-b d-flex flex-column gap-2">
+    <form method="post" class="d-inline">{% csrf_token %}
+      <input type="hidden" name="action" value="use_base">
+      <button type="submit" class="btn btn-sm w-100 {% if live_title == 'Escenario base' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+        Escenario base
+      </button>
+    </form>
+    {% for sc in compare_scenarios %}
+    <form method="post" class="d-inline">{% csrf_token %}
+      <input type="hidden" name="action" value="use_scenario">
+      <input type="hidden" name="scenario_index" value="{{ forloop.counter0 }}">
+      <button type="submit" class="btn btn-sm w-100 {% if live_title == sc.title %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+        {{ sc.title }}
+      </button>
+    </form>
+    {% empty %}
+    <p class="small text-muted mb-0">Guarda variantes con «Guardar escenario» en Parámetros.</p>
+    {% endfor %}
+    {% if compare_scenarios %}
+    <form method="post" class="mt-1">{% csrf_token %}
+      <button type="submit" name="action" value="clear_scenarios" class="btn btn-sm btn-link text-muted p-0">Vaciar guardados</button>
+    </form>
+    {% endif %}
+  </div>
+</div>

@@ -1,15 +1,13 @@
-{# Switch Sensibilidad ↔ Proyecciones 2027. Requiere whatif_section: sens | proy2027 #}
+{# Switch What-if. whatif_section: sens | proy2027 | sens2027. Vista 12 meses oculta temporalmente (ruta sigue activa). #}
 <div class="ge-whatif-switch" role="tablist" aria-label="What-if · vista activa">
-  <a class="ge-whatif-switch-opt {% if whatif_section == 'sens' %}is-on{% endif %}"
-     role="tab"
-     aria-selected="{% if whatif_section == 'sens' %}true{% else %}false{% endif %}"
+  <a class="ge-whatif-switch-opt d-none" hidden aria-hidden="true" tabindex="-1"
      href="{% url 'gerencia:whatif' %}?bu={{ bu }}">Sensibilidad · 12 meses</a>
   <a class="ge-whatif-switch-opt {% if whatif_section == 'proy2027' %}is-on{% endif %}"
      role="tab"
      aria-selected="{% if whatif_section == 'proy2027' %}true{% else %}false{% endif %}"
-     href="{% url 'gerencia:whatif_proyeccion2027_legacy' %}?bu={{ bu }}">Modelo mensual</a>
+     href="{% url 'gerencia:whatif_proyeccion2027_legacy' %}?bu={{ bu }}">2026 mes a mes</a>
   <a class="ge-whatif-switch-opt {% if whatif_section == 'sens2027' %}is-on{% endif %}"
      role="tab"
      aria-selected="{% if whatif_section == 'sens2027' %}true{% else %}false{% endif %}"
-     href="{% url 'gerencia:sensibilidad' %}?bu={{ bu }}">Sensibilidad 2027</a>
+     href="{% url 'gerencia:sensibilidad' %}?bu={{ bu }}">Proyección 2027</a>
 </div>

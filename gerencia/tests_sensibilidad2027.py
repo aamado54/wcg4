@@ -38,14 +38,15 @@ class Sensibilidad2027ViewTests(TestCase):
     def test_sensibilidad_home(self):
         resp = self.client.get(reverse("gerencia:sensibilidad"))
         self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "Sensibilidad 2027")
+        self.assertContains(resp, "Proyección 2027")
 
     def test_legacy_proyeccion_still_available(self):
         resp = self.client.get(reverse("gerencia:whatif_proyeccion2027_legacy"))
         self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "Hacia 2027")
+        self.assertContains(resp, "Narrativa")
+        self.assertNotContains(resp, "Hacia 2027")
 
     def test_old_url_points_to_sensibilidad(self):
         resp = self.client.get(reverse("gerencia:whatif_proyeccion2027"))
         self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "Sensibilidad 2027")
+        self.assertContains(resp, "Proyección 2027")

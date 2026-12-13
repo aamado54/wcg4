@@ -1,7 +1,10 @@
 {% extends "gerencia/sensibilidad/base.html" %}
 {% block sens_page_title %}Resultados{% endblock %}
 {% block sens_body %}
-<p class="small text-muted">Columna <strong>2027 sim.</strong> = motor anual simplificado. No replica mes a mes el Excel del gerente.</p>
+<p class="small text-muted mb-2">Columna <strong>2027 sim.</strong> = motor anual simplificado (no mes a mes).</p>
+{% with param_collapsed=True %}
 {% include "gerencia/sensibilidad/_param_form.html" %}
+{% endwith %}
 {% include "gerencia/sensibilidad/_results_table.html" %}
+{% include "gerencia/sensibilidad/_scenario_switcher.html" %}
 {% endblock %}

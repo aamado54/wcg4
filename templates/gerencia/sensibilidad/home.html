@@ -1,36 +1,15 @@
 {% extends "gerencia/sensibilidad/base.html" %}
 {% block sens_page_title %}Inicio{% endblock %}
 {% block sens_body %}
-<p class="ge-sens-intro mb-3">
-  Ajusta tasas y crecimientos de cartera, fondeo y gastos admin. El motor anual proyecta solo <strong>diciembre 2027</strong>;
-  2023–2026 vienen fijos del libro <em>wc-calculos</em>. Otros productos/gastos 2027 se mantienen al cierre 2026 salvo donde indiques crecimiento.
-</p>
-<div class="row g-3 mb-3">
-  <div class="col-md-4">
-    <div class="ge-panel h-100">
-      <div class="ge-panel-h">Utilidad consolidada</div>
-      <div class="ge-panel-b">
-        <div class="metric-lab">2026 (histórico)</div>
-        <div class="metric-val">{{ board.results_sections.0.rows.6.cells.3.display }}</div>
-        <div class="metric-lab mt-2">2027 simulado</div>
-        <div class="metric-val text-success">{{ board.results_sections.0.rows.6.cells.4.display }}</div>
-        {% if board.excel_ref_util_2027 %}
-        <p class="small text-muted mb-0 mt-2">Excel modelo (referencia): {{ board.excel_ref_util_2027 }}</p>
-        {% endif %}
-      </div>
-    </div>
-  </div>
-  <div class="col-md-8">
-    <div class="ge-panel h-100">
-      <div class="ge-panel-h">Atajos</div>
-      <div class="ge-panel-b d-flex flex-wrap gap-2">
-        <a class="btn btn-sm btn-primary" href="{% url 'gerencia:sensibilidad_parametros' %}">Editar parámetros</a>
-        <a class="btn btn-sm btn-outline-primary" href="{% url 'gerencia:sensibilidad_resultados' %}">Ver cuadro completo</a>
-        <a class="btn btn-sm btn-outline-secondary" href="{% url 'gerencia:sensibilidad_grafico' %}">Gráfico cierre 2026</a>
-        <a class="btn btn-sm btn-outline-secondary" href="{% url 'gerencia:sensibilidad_escenarios' %}">Comparar escenarios</a>
-      </div>
-    </div>
+<div class="ge-panel mb-3" style="max-width:28rem">
+  <div class="ge-panel-h">Utilidad consolidada</div>
+  <div class="ge-panel-b">
+    <div class="metric-lab">Cierre 2026</div>
+    <div class="metric-val">{{ board.results_sections.0.rows.6.cells.3.display }}</div>
+    <div class="metric-lab mt-2">Dic 2027 · escenario activo</div>
+    <div class="metric-val text-success">{{ board.results_sections.0.rows.6.cells.4.display }}</div>
   </div>
 </div>
 {% include "gerencia/sensibilidad/_results_table.html" %}
+{% include "gerencia/sensibilidad/_scenario_switcher.html" %}
 {% endblock %}
