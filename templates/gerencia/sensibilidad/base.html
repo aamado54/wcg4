@@ -9,18 +9,30 @@
   }
   .ge-sens-subnav a.is-on { background: #1e4d3a; color: #fff; border-color: #1e4d3a; }
   .ge-sens-intro { font-size: 0.85rem; color: #4a5d55; max-width: 40rem; line-height: 1.45; }
-  .ge-sens-param-shell { max-width: 36rem; }
-  .ge-sens-param-block {
-    border-radius: 8px; padding: 0.55rem 0.65rem; margin-bottom: 0.65rem;
-    border: 1px solid #d4e4dc; background: #f7fbf9;
+  .ge-sens-center-col { width: 100%; max-width: min(920px, 94vw); margin-left: auto; margin-right: auto; }
+  .ge-sens-param-cols {
+    display: grid; grid-template-columns: 1fr 1px 1fr; gap: 0 1.25rem; align-items: start;
   }
-  .ge-sens-param-block--rates { background: #f8f9fc; border-color: #d8dce8; }
-  .ge-sens-param-block h3 {
-    font-size: 0.78rem; font-weight: 700; color: #1e4d3a; margin: 0 0 0.35rem;
+  @media (max-width: 767px) {
+    .ge-sens-param-cols { grid-template-columns: 1fr; gap: 1rem; }
+    .ge-sens-param-vrule { display: none; }
   }
-  .ge-sens-param-block p.help { font-size: 0.72rem; color: #5a6b63; margin: 0 0 0.45rem; }
-  .ge-sens-param-block label { font-size: 0.74rem; margin-bottom: 0.1rem; display: block; }
-  .ge-sens-field { margin-bottom: 0.35rem; }
+  .ge-sens-param-vrule { background: #c5ddd0; width: 1px; min-height: 100%; }
+  .ge-sens-col-title {
+    font-size: 0.92rem; font-weight: 700; color: #1e4d3a; margin: 0 0 0.25rem;
+    letter-spacing: 0.02em;
+  }
+  .ge-sens-col-help { font-size: 0.72rem; color: #5a6b63; margin: 0 0 0.55rem; line-height: 1.35; }
+  .ge-sens-param-row {
+    display: grid; grid-template-columns: minmax(0, 1fr) 5.25rem;
+    gap: 0.45rem 0.65rem; align-items: center; margin-bottom: 0.32rem;
+  }
+  .ge-sens-param-lab { font-size: 0.74rem; color: #2d4038; line-height: 1.25; }
+  .ge-sens-param-inp.ge-pct-wrap { margin: 0; }
+  .ge-sens-param-inp .form-control { width: 100%; max-width: 5.25rem; padding-left: 0.35rem; padding-right: 0.35rem; text-align: right; }
+  .ge-sens-param-inp .ge-pct-suf { padding: 0 0.35rem; font-size: 0.72rem; }
+  .ge-sens-meta-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem; margin-bottom: 0.75rem; }
+  @media (max-width: 575px) { .ge-sens-meta-row { grid-template-columns: 1fr; } }
   .ge-sens-scenario-list .btn { text-align: left; }
   td.cell-proj { background: #f0faf4; font-weight: 600; }
   details.ge-sens-fold-params > summary { cursor: pointer; font-weight: 600; font-size: 0.82rem; color: #1e4d3a; }
@@ -39,7 +51,6 @@
     <p class="ge-sub">Cierre fijo 2026 · proyección anual a diciembre 2027 (miles USD).</p>
   </div>
   {% include "gerencia/_nav.html" %}
-  {% with whatif_section="sens2027" %}{% include "gerencia/_whatif_switch.html" %}{% endwith %}
   <p class="ge-sens-intro mt-2 mb-1">
     <strong>Inicio</strong> resume el efecto en utilidad;
     <strong>Parámetros</strong> define el escenario (crecimientos dic 2026→2027 y tasas sobre saldos promedio);

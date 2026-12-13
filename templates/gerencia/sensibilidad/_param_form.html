@@ -1,54 +1,64 @@
 {% if param_collapsed %}
-<details class="ge-panel mb-3 ge-sens-fold-params ge-sens-param-shell" {% if param_expand_open %}open{% endif %}>
+<details class="ge-panel mb-3 ge-sens-fold-params ge-sens-center-col" {% if param_expand_open %}open{% endif %}>
   <summary>+ Parámetros · {{ live_title }}</summary>
   <div class="ge-panel-b pt-2 ge-ctrl">
 {% else %}
-<div class="ge-panel mb-3 ge-sens-param-shell">
+<div class="ge-sens-center-col mb-3">
+<div class="ge-panel">
   <div class="ge-panel-h">Parámetros · {{ live_title }}</div>
   <div class="ge-panel-b ge-ctrl">
 {% endif %}
 <form method="post">
   {% csrf_token %}
-  <div class="mb-2">
-    <label class="small fw-semibold">Nombre del escenario</label>
-    <input class="form-control form-control-sm" name="live_title" value="{{ live_title }}">
-  </div>
-  <label class="small text-muted">Notas (opcional)</label>
-  <textarea class="form-control form-control-sm mb-2" name="live_description" rows="2">{{ live_description }}</textarea>
-
-  <div class="ge-sens-param-block">
-    <h3>De diciembre 2026 a diciembre 2027</h3>
-    <p class="help">Indica cuánto crecerán estos saldos o gastos entre ambos cierres (% anual).</p>
-    <div class="ge-sens-field"><label>Cartera Factoraje</label><div class="ge-pct-wrap"><input class="form-control form-control-sm ge-yellow" name="growth_cartera_f" value="{{ drivers_pct.growth_cartera_f }}"><span class="ge-pct-suf">%</span></div></div>
-    <div class="ge-sens-field"><label>Cartera Leasing</label><div class="ge-pct-wrap"><input class="form-control form-control-sm ge-yellow" name="growth_cartera_l" value="{{ drivers_pct.growth_cartera_l }}"><span class="ge-pct-suf">%</span></div></div>
-    <div class="ge-sens-field"><label>Inversiones para Factoraje</label><div class="ge-pct-wrap"><input class="form-control form-control-sm ge-yellow" name="growth_fondeo_inv_f" value="{{ drivers_pct.growth_fondeo_inv_f }}"><span class="ge-pct-suf">%</span></div></div>
-    <div class="ge-sens-field"><label>Inversiones para Leasing</label><div class="ge-pct-wrap"><input class="form-control form-control-sm ge-yellow" name="growth_fondeo_inv_l" value="{{ drivers_pct.growth_fondeo_inv_l }}"><span class="ge-pct-suf">%</span></div></div>
-    <div class="ge-sens-field"><label>Deuda con bancos · Factoraje</label><div class="ge-pct-wrap"><input class="form-control form-control-sm ge-yellow" name="growth_fondeo_bancos_f" value="{{ drivers_pct.growth_fondeo_bancos_f }}"><span class="ge-pct-suf">%</span></div></div>
-    <div class="ge-sens-field"><label>Deuda con bancos · Leasing</label><div class="ge-pct-wrap"><input class="form-control form-control-sm ge-yellow" name="growth_fondeo_bancos_l" value="{{ drivers_pct.growth_fondeo_bancos_l }}"><span class="ge-pct-suf">%</span></div></div>
-    <div class="ge-sens-field"><label>Gastos de administración · Factoraje</label><div class="ge-pct-wrap"><input class="form-control form-control-sm ge-yellow" name="growth_admin_f" value="{{ drivers_pct.growth_admin_f }}"><span class="ge-pct-suf">%</span></div></div>
-    <div class="ge-sens-field"><label>Gastos de administración · Leasing</label><div class="ge-pct-wrap"><input class="form-control form-control-sm ge-yellow" name="growth_admin_l" value="{{ drivers_pct.growth_admin_l }}"><span class="ge-pct-suf">%</span></div></div>
-    <div class="ge-sens-field"><label>Gastos de administración · Inversiones</label><div class="ge-pct-wrap"><input class="form-control form-control-sm ge-yellow" name="growth_admin_i" value="{{ drivers_pct.growth_admin_i }}"><span class="ge-pct-suf">%</span></div></div>
-    <div class="ge-sens-field"><label>Servicios (utilidad de referencia)</label><div class="ge-pct-wrap"><input class="form-control form-control-sm ge-yellow" name="growth_admin_s" value="{{ drivers_pct.growth_admin_s }}"><span class="ge-pct-suf">%</span></div></div>
+  <div class="ge-sens-meta-row">
+    <div>
+      <label class="small fw-semibold">Nombre del escenario</label>
+      <input class="form-control form-control-sm" name="live_title" value="{{ live_title }}">
+    </div>
+    <div>
+      <label class="small text-muted">Notas (opcional)</label>
+      <input class="form-control form-control-sm" name="live_description" value="{{ live_description }}" placeholder="Opcional">
+    </div>
   </div>
 
-  <div class="ge-sens-param-block ge-sens-param-block--rates">
-    <h3>Tasas activas y pasivas</h3>
-    <p class="help">Aplicadas sobre el saldo promedio entre dic 2026 y dic 2027.</p>
-    <div class="ge-sens-field"><label>Tasa activa · Factoraje</label><div class="ge-pct-wrap"><input class="form-control form-control-sm ge-yellow" name="rate_activa_f" value="{{ drivers_pct.rate_activa_f }}"><span class="ge-pct-suf">%</span></div></div>
-    <div class="ge-sens-field"><label>Tasa activa · Leasing</label><div class="ge-pct-wrap"><input class="form-control form-control-sm ge-yellow" name="rate_activa_l" value="{{ drivers_pct.rate_activa_l }}"><span class="ge-pct-suf">%</span></div></div>
-    <div class="ge-sens-field"><label>Tasa pasiva inversionistas · Factoraje</label><div class="ge-pct-wrap"><input class="form-control form-control-sm ge-yellow" name="rate_pasiva_inv_f" value="{{ drivers_pct.rate_pasiva_inv_f }}"><span class="ge-pct-suf">%</span></div></div>
-    <div class="ge-sens-field"><label>Tasa pasiva inversionistas · Leasing</label><div class="ge-pct-wrap"><input class="form-control form-control-sm ge-yellow" name="rate_pasiva_inv_l" value="{{ drivers_pct.rate_pasiva_inv_l }}"><span class="ge-pct-suf">%</span></div></div>
-    <div class="ge-sens-field"><label>Tasa pasiva bancos · Factoraje</label><div class="ge-pct-wrap"><input class="form-control form-control-sm ge-yellow" name="rate_pasiva_bancos_f" value="{{ drivers_pct.rate_pasiva_bancos_f }}"><span class="ge-pct-suf">%</span></div></div>
-    <div class="ge-sens-field"><label>Tasa pasiva bancos · Leasing</label><div class="ge-pct-wrap"><input class="form-control form-control-sm ge-yellow" name="rate_pasiva_bancos_l" value="{{ drivers_pct.rate_pasiva_bancos_l }}"><span class="ge-pct-suf">%</span></div></div>
+  <div class="ge-sens-param-cols">
+    <div>
+      <h2 class="ge-sens-col-title">Crecimiento</h2>
+      <p class="ge-sens-col-help">De diciembre 2026 a diciembre 2027 (% anual).</p>
+      <div class="ge-sens-param-row"><span class="ge-sens-param-lab">Cartera Factoraje</span><div class="ge-pct-wrap ge-sens-param-inp"><input class="form-control form-control-sm ge-yellow" name="growth_cartera_f" value="{{ drivers_pct.growth_cartera_f }}"><span class="ge-pct-suf">%</span></div></div>
+      <div class="ge-sens-param-row"><span class="ge-sens-param-lab">Cartera Leasing</span><div class="ge-pct-wrap ge-sens-param-inp"><input class="form-control form-control-sm ge-yellow" name="growth_cartera_l" value="{{ drivers_pct.growth_cartera_l }}"><span class="ge-pct-suf">%</span></div></div>
+      <div class="ge-sens-param-row"><span class="ge-sens-param-lab">Inversiones · Factoraje</span><div class="ge-pct-wrap ge-sens-param-inp"><input class="form-control form-control-sm ge-yellow" name="growth_fondeo_inv_f" value="{{ drivers_pct.growth_fondeo_inv_f }}"><span class="ge-pct-suf">%</span></div></div>
+      <div class="ge-sens-param-row"><span class="ge-sens-param-lab">Inversiones · Leasing</span><div class="ge-pct-wrap ge-sens-param-inp"><input class="form-control form-control-sm ge-yellow" name="growth_fondeo_inv_l" value="{{ drivers_pct.growth_fondeo_inv_l }}"><span class="ge-pct-suf">%</span></div></div>
+      <div class="ge-sens-param-row"><span class="ge-sens-param-lab">Deuda con bancos · Factoraje</span><div class="ge-pct-wrap ge-sens-param-inp"><input class="form-control form-control-sm ge-yellow" name="growth_fondeo_bancos_f" value="{{ drivers_pct.growth_fondeo_bancos_f }}"><span class="ge-pct-suf">%</span></div></div>
+      <div class="ge-sens-param-row"><span class="ge-sens-param-lab">Deuda con bancos · Leasing</span><div class="ge-pct-wrap ge-sens-param-inp"><input class="form-control form-control-sm ge-yellow" name="growth_fondeo_bancos_l" value="{{ drivers_pct.growth_fondeo_bancos_l }}"><span class="ge-pct-suf">%</span></div></div>
+      <div class="ge-sens-param-row"><span class="ge-sens-param-lab">Gastos de administración · Factoraje</span><div class="ge-pct-wrap ge-sens-param-inp"><input class="form-control form-control-sm ge-yellow" name="growth_admin_f" value="{{ drivers_pct.growth_admin_f }}"><span class="ge-pct-suf">%</span></div></div>
+      <div class="ge-sens-param-row"><span class="ge-sens-param-lab">Gastos de administración · Leasing</span><div class="ge-pct-wrap ge-sens-param-inp"><input class="form-control form-control-sm ge-yellow" name="growth_admin_l" value="{{ drivers_pct.growth_admin_l }}"><span class="ge-pct-suf">%</span></div></div>
+      <div class="ge-sens-param-row"><span class="ge-sens-param-lab">Gastos de administración · Inversiones</span><div class="ge-pct-wrap ge-sens-param-inp"><input class="form-control form-control-sm ge-yellow" name="growth_admin_i" value="{{ drivers_pct.growth_admin_i }}"><span class="ge-pct-suf">%</span></div></div>
+      <div class="ge-sens-param-row"><span class="ge-sens-param-lab">Servicios</span><div class="ge-pct-wrap ge-sens-param-inp"><input class="form-control form-control-sm ge-yellow" name="growth_admin_s" value="{{ drivers_pct.growth_admin_s }}"><span class="ge-pct-suf">%</span></div></div>
+    </div>
+    <div class="ge-sens-param-vrule" aria-hidden="true"></div>
+    <div>
+      <h2 class="ge-sens-col-title">Tasas</h2>
+      <p class="ge-sens-col-help">Activas y pasivas sobre saldo promedio dic 2026–2027.</p>
+      <div class="ge-sens-param-row"><span class="ge-sens-param-lab">Activa · Factoraje</span><div class="ge-pct-wrap ge-sens-param-inp"><input class="form-control form-control-sm ge-yellow" name="rate_activa_f" value="{{ drivers_pct.rate_activa_f }}"><span class="ge-pct-suf">%</span></div></div>
+      <div class="ge-sens-param-row"><span class="ge-sens-param-lab">Activa · Leasing</span><div class="ge-pct-wrap ge-sens-param-inp"><input class="form-control form-control-sm ge-yellow" name="rate_activa_l" value="{{ drivers_pct.rate_activa_l }}"><span class="ge-pct-suf">%</span></div></div>
+      <div class="ge-sens-param-row"><span class="ge-sens-param-lab">Pasiva inversionistas · Factoraje</span><div class="ge-pct-wrap ge-sens-param-inp"><input class="form-control form-control-sm ge-yellow" name="rate_pasiva_inv_f" value="{{ drivers_pct.rate_pasiva_inv_f }}"><span class="ge-pct-suf">%</span></div></div>
+      <div class="ge-sens-param-row"><span class="ge-sens-param-lab">Pasiva inversionistas · Leasing</span><div class="ge-pct-wrap ge-sens-param-inp"><input class="form-control form-control-sm ge-yellow" name="rate_pasiva_inv_l" value="{{ drivers_pct.rate_pasiva_inv_l }}"><span class="ge-pct-suf">%</span></div></div>
+      <div class="ge-sens-param-row"><span class="ge-sens-param-lab">Pasiva bancos · Factoraje</span><div class="ge-pct-wrap ge-sens-param-inp"><input class="form-control form-control-sm ge-yellow" name="rate_pasiva_bancos_f" value="{{ drivers_pct.rate_pasiva_bancos_f }}"><span class="ge-pct-suf">%</span></div></div>
+      <div class="ge-sens-param-row"><span class="ge-sens-param-lab">Pasiva bancos · Leasing</span><div class="ge-pct-wrap ge-sens-param-inp"><input class="form-control form-control-sm ge-yellow" name="rate_pasiva_bancos_l" value="{{ drivers_pct.rate_pasiva_bancos_l }}"><span class="ge-pct-suf">%</span></div></div>
+    </div>
   </div>
 
-  <button type="submit" name="action" value="run" class="btn btn-sm btn-primary me-2">Recalcular 2027</button>
-  <button type="submit" name="action" value="add_scenario" class="btn btn-sm btn-outline-secondary">Guardar escenario</button>
+  <div class="mt-2 pt-2 border-top">
+    <button type="submit" name="action" value="run" class="btn btn-sm btn-primary me-2">Recalcular 2027</button>
+    <button type="submit" name="action" value="add_scenario" class="btn btn-sm btn-outline-secondary">Guardar escenario</button>
+  </div>
 </form>
 {% if param_collapsed %}
   </div>
 </details>
 {% else %}
   </div>
+</div>
 </div>
 {% endif %}

@@ -477,6 +477,7 @@ def whatif(request):
             compare_rows=compare_rows,
             show_compare=show_compare and bool(compare_rows),
             has_prev=bool(compare_rows),
+            whatif_section="hub",
             breadcrumbs=_crumbs("What-if"),
         ),
     )

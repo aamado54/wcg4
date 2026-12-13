@@ -75,11 +75,19 @@
     align-items: start;
     margin-bottom: 1rem;
   }
+  {% if not proy_cierre_only %}
   @media (min-width: 992px) {
     .ge-proy-layout {
       grid-template-columns: minmax(200px, 22%) minmax(0, 1fr);
     }
   }
+  {% endif %}
+  .ge-proy-cierre-shell {
+    width: 100%;
+    max-width: min(1120px, 96vw);
+    margin: 0 auto;
+  }
+  .ge-proy-cierre-shell .ge-fold { border-radius: var(--wcg-radius); }
   .ge-proy-col-ctrl,
   .ge-proy-col-main {
     min-width: 0;
@@ -90,7 +98,7 @@
 <div class="ge-wrap mx-auto mt-0 mb-4" id="proy2027-page">
   <div class="ge-proy-page-head">
     <div class="d-flex align-items-center flex-wrap gap-2 ge-title-row">
-      <h1 class="ge-title mb-0">2026 cierre → 2027 proyección</h1>
+      <h1 class="ge-title mb-0">{% if proy_cierre_only %}2026 mes a mes{% else %}2026 cierre → 2027 proyección{% endif %}</h1>
       {% include "includes/report_info_btn.html" %}
     </div>
     <p class="ge-sub ge-proy-hidden-unit" hidden aria-hidden="true">Unidades <strong>{{ board.unit }}</strong>{% if board.fx_display %} · TC {{ board.fx_display }}{% endif %}</p>
@@ -111,13 +119,13 @@
   </div>
   {% endif %}
   {% include "gerencia/_nav.html" %}
-  {% with whatif_section="proy2027" %}{% include "gerencia/_whatif_switch.html" %}{% endwith %}
 
   {% if board.status != "ok" %}
   <div class="ge-panel"><div class="ge-panel-b text-muted">Sin datos financieros.</div></div>
   {% else %}
 
-  <div class="ge-proy-layout">
+  {% if proy_cierre_only %}<div class="ge-proy-cierre-shell">{% endif %}
+  <div class="ge-proy-layout{% if proy_cierre_only %} ge-proy-layout--single{% endif %}">
     {% if not proy_cierre_only %}
     <div class="ge-proy-col-ctrl">
       <form method="post" class="proy-persist-scroll" id="proy-controls-form">
@@ -368,6 +376,7 @@
       {% endif %}
     </div>
   </div>
+  {% if proy_cierre_only %}</div>{% endif %}
   {% endif %}
 </div>
 
