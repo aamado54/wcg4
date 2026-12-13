@@ -1,4 +1,15 @@
 {
+  "meta": {
+    "fondeo_rows_gtq_thousands": true,
+    "fx_usd_gtq_by_year": {
+      "2023": 7.84,
+      "2024": 7.76,
+      "2025": 7.68,
+      "2026": 7.64,
+      "2027": 7.64
+    },
+    "fx_usd_gtq_2027": 7.64
+  },
   "params_default": {
     "growth_cartera_f": 0.2,
     "growth_cartera_l": 0.15,

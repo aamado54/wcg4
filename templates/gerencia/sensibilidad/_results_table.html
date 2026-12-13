@@ -19,7 +19,7 @@
         <tr>
           <td>{{ row.label }}</td>
           {% for cell in row.cells %}
-          <td class="text-end {% if cell.is_proj %}cell-proj{% endif %}">{{ cell.display }}</td>
+          <td class="text-end cell-yr cell-yr-{{ cell.tone|default:'past' }}{% if cell.is_proj %} cell-yr-proj{% endif %}">{{ cell.display }}</td>
           {% endfor %}
           <td class="text-end text-muted">{{ row.delta_display }}</td>
         </tr>

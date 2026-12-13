@@ -2,6 +2,7 @@ from django.test import Client, SimpleTestCase, TestCase
 from django.urls import reverse
 
 from gerencia.calc.sensibilidad2027 import DEFAULT_DRIVERS, project_2027
+from gerencia.calc.sensibilidad2027.baseline import hist_value, load_baseline
 
 
 class Sensibilidad2027EngineTests(SimpleTestCase):
@@ -14,6 +15,18 @@ class Sensibilidad2027EngineTests(SimpleTestCase):
             bumped["by_bu"]["F"]["productos"],
             base["by_bu"]["F"]["productos"],
         )
+
+    def test_otros_uses_excel_2027_reference(self):
+        p = project_2027(DEFAULT_DRIVERS, fx_usd_gtq=7.64)
+        hist = load_baseline()["history"]
+        self.assertEqual(p["by_bu"]["F"]["otros"], hist_value(hist, "F", "otros", 2027))
+        self.assertAlmostEqual(p["by_bu"]["F"]["otros"], 1180.9)
+
+    def test_gastos_fin_divides_fondeo_gtq_by_fx(self):
+        fx = 7.64
+        p = project_2027(DEFAULT_DRIVERS, fx_usd_gtq=fx)
+        ref = load_baseline()["history"]["F"]["gastos_fin"]["2027"]
+        self.assertAlmostEqual(p["by_bu"]["F"]["gastos_fin"], ref, delta=250)
 
     def test_consolidated_util_changes_with_growth(self):
         base = project_2027(DEFAULT_DRIVERS)

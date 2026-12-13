@@ -3,7 +3,12 @@ from __future__ import annotations
 from typing import Any
 
 from ..whatif import format_pct, parse_pct
-from .baseline import hist_value, load_baseline
+from .baseline import (
+    fx_usd_gtq_for_projection,
+    gtq_thousands_to_usd_thousands,
+    hist_value,
+    load_baseline,
+)
 
 DRIVER_KEYS = (
     "growth_cartera_f",
@@ -50,7 +55,9 @@ def parse_drivers(post) -> dict[str, float]:
     return d
 
 
-def _proj_fl(bu: str, hist: dict, d: dict[str, float]) -> dict[str, float]:
+def _proj_fl(
+    bu: str, hist: dict, d: dict[str, float], fx_usd_gtq: float
+) -> dict[str, float]:
     pf = bu.lower()
     cartera_26 = hist_value(hist, bu, "cartera", 2026)
     cartera_27 = cartera_26 * (1.0 + d[f"growth_cartera_{pf}"])
@@ -60,16 +67,16 @@ def _proj_fl(bu: str, hist: dict, d: dict[str, float]) -> dict[str, float]:
     fb_27 = fb_26 * (1.0 + d[f"growth_fondeo_bancos_{pf}"])
     avg_c = (cartera_26 + cartera_27) / 2.0
     productos_27 = avg_c * d[f"rate_activa_{pf}"]
-    avg_fi = (fi_26 + fi_27) / 2.0
-    avg_fb = (fb_26 + fb_27) / 2.0
+    avg_fi_usd = gtq_thousands_to_usd_thousands((fi_26 + fi_27) / 2.0, fx_usd_gtq)
+    avg_fb_usd = gtq_thousands_to_usd_thousands((fb_26 + fb_27) / 2.0, fx_usd_gtq)
     gastos_27 = -(
-        avg_fi * d[f"rate_pasiva_inv_{pf}"]
-        + avg_fb * d[f"rate_pasiva_bancos_{pf}"]
+        avg_fi_usd * d[f"rate_pasiva_inv_{pf}"]
+        + avg_fb_usd * d[f"rate_pasiva_bancos_{pf}"]
     )
     admin_27 = hist_value(hist, bu, "gasto_admin", 2026) * (
         1.0 + d[f"growth_admin_{pf}"]
     )
-    otros_27 = hist_value(hist, bu, "otros", 2026)
+    otros_27 = hist_value(hist, bu, "otros", 2027)
     util_27 = productos_27 + gastos_27 + admin_27 + otros_27
     return {
         "cartera": cartera_27,
@@ -86,7 +93,7 @@ def _proj_fl(bu: str, hist: dict, d: dict[str, float]) -> dict[str, float]:
 def _proj_i(hist: dict, d: dict[str, float]) -> dict[str, float]:
     productos_27 = hist_value(hist, "I", "productos", 2026)
     admin_27 = hist_value(hist, "I", "gasto_admin", 2026) * (1.0 + d["growth_admin_i"])
-    otros_27 = hist_value(hist, "I", "otros", 2026)
+    otros_27 = hist_value(hist, "I", "otros", 2027)
     util_27 = productos_27 + admin_27 + otros_27
     return {
         "productos": productos_27,
@@ -101,11 +108,16 @@ def _proj_s(hist: dict) -> dict[str, float]:
     return {"utilidad": util_27}
 
 
-def project_2027(drivers: dict[str, float] | None = None) -> dict[str, Any]:
+def project_2027(
+    drivers: dict[str, float] | None = None,
+    *,
+    fx_usd_gtq: float | None = None,
+) -> dict[str, Any]:
     d = {**DEFAULT_DRIVERS, **(drivers or {})}
+    fx = fx_usd_gtq_for_projection(fx_usd_gtq)
     hist = load_baseline()["history"]
-    f27 = _proj_fl("F", hist, d)
-    l27 = _proj_fl("L", hist, d)
+    f27 = _proj_fl("F", hist, d, fx)
+    l27 = _proj_fl("L", hist, d, fx)
     i27 = _proj_i(hist, d)
     s27 = _proj_s(hist)
 
@@ -158,12 +170,26 @@ def _row_history(
     proj: float | None,
 ) -> dict[str, Any]:
     cells = []
-    for y in (2023, 2024, 2025, 2026):
-        cells.append({"year": y, "display": _fmt_thousands_usd(hist_value(hist, bu, key, y))})
+    for y in (2023, 2024, 2025):
+        cells.append(
+            {
+                "year": y,
+                "display": _fmt_thousands_usd(hist_value(hist, bu, key, y)),
+                "tone": "past",
+            }
+        )
+    cells.append(
+        {
+            "year": 2026,
+            "display": _fmt_thousands_usd(hist_value(hist, bu, key, 2026)),
+            "tone": "focus",
+        }
+    )
     cells.append(
         {
             "year": 2027,
             "display": _fmt_thousands_usd(proj),
+            "tone": "focus",
             "is_proj": True,
         }
     )
@@ -182,7 +208,7 @@ _LABELS = {
     "productos": "Productos financieros",
     "gastos_fin": "Gastos financieros",
     "gasto_admin": "Gastos de administración",
-    "otros": "Otros productos / gastos",
+    "otros": "Otros productos-gastos",
     "utilidad": "Utilidad antes de impuestos",
 }
 
@@ -235,7 +261,12 @@ def build_driver_rows(drivers: dict[str, float]) -> list[dict[str, str]]:
     ]
 
 
-def build_compare_chart(projection: dict[str, Any], scenarios: list[dict] | None) -> dict[str, Any]:
+def build_compare_chart(
+    projection: dict[str, Any],
+    scenarios: list[dict] | None,
+    *,
+    fx_usd_gtq: float | None = None,
+) -> dict[str, Any]:
     hist = load_baseline()["history"]
     labels = ["Cierre 2026", "Dic 2027 (sim.)"]
     u26 = hist_value(hist, "T", "utilidad", 2026)
@@ -251,7 +282,7 @@ def build_compare_chart(projection: dict[str, Any], scenarios: list[dict] | None
     for i, sc in enumerate(scenarios or []):
         if i >= len(colors):
             break
-        p = project_2027(sc.get("drivers") or {})
+        p = project_2027(sc.get("drivers") or {}, fx_usd_gtq=fx_usd_gtq)
         u = p["by_bu"]["T"]["utilidad"]
         labels.append(sc.get("title") or f"Escenario {i + 1}")
         datasets[0]["data"].append(round(u, 1))
@@ -265,8 +296,9 @@ def build_board(
     live_title: str = "Escenario base",
     live_description: str = "",
     scenarios: list[dict] | None = None,
+    fx_usd_gtq: float | None = None,
 ) -> dict[str, Any]:
-    projection = project_2027(drivers)
+    projection = project_2027(drivers, fx_usd_gtq=fx_usd_gtq)
     excel = load_baseline().get("excel_row_2027", {}).get("T", {})
     u_excel = (excel.get("utilidad") or {}).get("2027")
     return {
@@ -277,6 +309,9 @@ def build_board(
         "projection": projection,
         "results_sections": build_results_table(projection),
         "driver_rows": build_driver_rows(projection["drivers"]),
-        "compare_chart": build_compare_chart(projection, scenarios),
+        "compare_chart": build_compare_chart(
+            projection, scenarios, fx_usd_gtq=fx_usd_gtq
+        ),
+        "fx_usd_gtq": fx_usd_gtq_for_projection(fx_usd_gtq),
         "excel_ref_util_2027": _fmt_thousands_usd(float(u_excel)) if u_excel is not None else None,
     }

@@ -54,6 +54,7 @@ def _sens_page(request, tab: str, **extra):
         live_title=live_title,
         live_description=live_description,
         scenarios=compare,
+        fx_usd_gtq=_fx(),
     )
     tabs = [
         {
