@@ -1,5 +1,5 @@
 {% extends "base_wcg.html" %}
-{% block title %}{% block sens_page_title %}Proyección 2027{% endblock %} — Centro Gerencial{% endblock %}
+{% block title %}{% block sens_page_title %}Proyecciones 2027{% endblock %} — Centro Gerencial{% endblock %}
 {% block extra_head %}{% include "gerencia/_styles.html" %}
 <style>
   .ge-sens-subnav { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.75rem 0 1rem; }
@@ -55,7 +55,7 @@
     <strong>Parámetros</strong> define el escenario (crecimientos dic 2026→2027 y tasas sobre saldos promedio);
     <strong>Resultados</strong> muestra el cuadro histórico y la columna 2027 simulada.
   </p>
-  <nav class="ge-sens-subnav" aria-label="Proyección 2027">
+  <nav class="ge-sens-subnav" aria-label="Proyecciones 2027">
     {% for t in sens_tabs %}
     <a class="{% if t.active %}is-on{% endif %}" href="{% url t.url_name %}">{{ t.label }}</a>
     {% endfor %}

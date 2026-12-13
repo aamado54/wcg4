@@ -1,10 +1,7 @@
 <nav class="ge-nav {% if nav_whatif_switch %}ge-nav--with-switch{% endif %}" aria-label="Centro Gerencial">
   {% for item in nav %}
-  {% if nav_whatif_switch and item.key == "escenarios" %}
-  {% with whatif_section=whatif_section|default:"proy2027" %}
-  {% include "gerencia/_whatif_switch.html" %}
-  {% endwith %}
-  {% elif nav_whatif_switch and item.key == "comando" %}
+  {% if nav_whatif_switch and item.key == "escenarios" or nav_whatif_switch and item.key == "comando" %}
+  {# Escenarios / Comando sustituidos por el switch what-if (ver al final del nav) #}
   {% else %}
   {% if item.launch == "primary" %}
   <a href="{% url item.url_name %}"
@@ -24,4 +21,10 @@
   {% endif %}
   {% endif %}
   {% endfor %}
+  {% if nav_whatif_switch %}
+  <span class="ge-nav-spacer" aria-hidden="true"></span>
+  {% with whatif_section=whatif_section|default:"proy2027" %}
+  {% include "gerencia/_whatif_switch.html" %}
+  {% endwith %}
+  {% endif %}
 </nav>
