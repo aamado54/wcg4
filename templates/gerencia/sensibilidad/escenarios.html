@@ -1,0 +1,36 @@
+{% extends "gerencia/sensibilidad/base.html" %}
+{% block sens_page_title %}Escenarios{% endblock %}
+{% block sens_body %}
+{% include "gerencia/sensibilidad/_param_form.html" %}
+<div class="ge-panel mb-3">
+  <div class="ge-panel-h">Utilidad consolidada · comparativo</div>
+  <div class="ge-panel-b">
+    <div class="ge-chart-box"><canvas id="chartSensCompare"></canvas></div>
+    {{ board.compare_chart|json_script:"sens-compare-chart" }}
+  </div>
+</div>
+{% if compare_scenarios %}
+<div class="ge-panel mb-3">
+  <div class="ge-panel-h">Guardados</div>
+  <div class="ge-panel-b">
+    <ul class="small mb-2">
+      {% for sc in compare_scenarios %}
+      <li><strong>{{ sc.title }}</strong>{% if sc.description %} — {{ sc.description }}{% endif %}</li>
+      {% endfor %}
+    </ul>
+    <form method="post">{% csrf_token %}
+      <button class="btn btn-sm btn-link text-muted" type="submit" name="action" value="clear_scenarios">Vaciar guardados</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const el = document.getElementById('sens-compare-chart');
+  const canvas = document.getElementById('chartSensCompare');
+  if (!el || !canvas || !window.Chart) return;
+  const spec = JSON.parse(el.textContent);
+  new Chart(canvas, { type: 'bar', data: spec, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } } });
+});
+</script>
+{% endblock %}

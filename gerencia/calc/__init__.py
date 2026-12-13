@@ -23,6 +23,12 @@ from .proyeccion2027 import (
     parse_proyeccion_drivers,
     run_proyeccion2027,
 )
+from .sensibilidad2027 import (
+    DEFAULT_DRIVERS as DEFAULT_DRIVERS_SENS2027,
+    build_board as build_sensibilidad2027_board,
+    parse_drivers as parse_sensibilidad2027_drivers,
+    project_2027 as project_sensibilidad2027,
+)
 from .escenarios import (
     BASE_PRESETS as ESCENARIO_BASE_PRESETS,
     DRIVER_FIELDS as ESCENARIO_DRIVER_FIELDS,
@@ -145,4 +151,8 @@ __all__ = [
     "ESCENARIO_BASE_PRESETS",
     "ESCENARIO_VIVO_PRESETS",
     "ESCENARIO_DRIVER_FIELDS",
+    "DEFAULT_DRIVERS_SENS2027",
+    "build_sensibilidad2027_board",
+    "parse_sensibilidad2027_drivers",
+    "project_sensibilidad2027",
 ]

@@ -1,0 +1,30 @@
+<form method="post" class="ge-panel mb-3">
+  {% csrf_token %}
+  <div class="ge-panel-h">Parámetros · {{ live_title }}</div>
+  <div class="ge-panel-b ge-ctrl">
+    <label class="small fw-semibold">Nombre escenario</label>
+    <input class="form-control form-control-sm mb-2" name="live_title" value="{{ live_title }}">
+    <label class="small text-muted">Descripción</label>
+    <textarea class="form-control form-control-sm mb-2" name="live_description" rows="2">{{ live_description }}</textarea>
+    <div class="row g-2">
+      <div class="col-md-6 mb-2"><label class="small">Crec. cartera F</label><div class="ge-pct-wrap"><input class="form-control form-control-sm ge-yellow" name="growth_cartera_f" value="{{ drivers_pct.growth_cartera_f }}"><span class="ge-pct-suf">%</span></div></div>
+      <div class="col-md-6 mb-2"><label class="small">Crec. cartera L</label><div class="ge-pct-wrap"><input class="form-control form-control-sm ge-yellow" name="growth_cartera_l" value="{{ drivers_pct.growth_cartera_l }}"><span class="ge-pct-suf">%</span></div></div>
+      <div class="col-md-6 mb-2"><label class="small">Crec. fondeo inv. F</label><div class="ge-pct-wrap"><input class="form-control form-control-sm ge-yellow" name="growth_fondeo_inv_f" value="{{ drivers_pct.growth_fondeo_inv_f }}"><span class="ge-pct-suf">%</span></div></div>
+      <div class="col-md-6 mb-2"><label class="small">Crec. fondeo inv. L</label><div class="ge-pct-wrap"><input class="form-control form-control-sm ge-yellow" name="growth_fondeo_inv_l" value="{{ drivers_pct.growth_fondeo_inv_l }}"><span class="ge-pct-suf">%</span></div></div>
+      <div class="col-md-6 mb-2"><label class="small">Crec. fondeo bancos F</label><div class="ge-pct-wrap"><input class="form-control form-control-sm ge-yellow" name="growth_fondeo_bancos_f" value="{{ drivers_pct.growth_fondeo_bancos_f }}"><span class="ge-pct-suf">%</span></div></div>
+      <div class="col-md-6 mb-2"><label class="small">Crec. fondeo bancos L</label><div class="ge-pct-wrap"><input class="form-control form-control-sm ge-yellow" name="growth_fondeo_bancos_l" value="{{ drivers_pct.growth_fondeo_bancos_l }}"><span class="ge-pct-suf">%</span></div></div>
+      <div class="col-md-6 mb-2"><label class="small">Crec. admin F</label><div class="ge-pct-wrap"><input class="form-control form-control-sm ge-yellow" name="growth_admin_f" value="{{ drivers_pct.growth_admin_f }}"><span class="ge-pct-suf">%</span></div></div>
+      <div class="col-md-6 mb-2"><label class="small">Crec. admin L</label><div class="ge-pct-wrap"><input class="form-control form-control-sm ge-yellow" name="growth_admin_l" value="{{ drivers_pct.growth_admin_l }}"><span class="ge-pct-suf">%</span></div></div>
+      <div class="col-md-6 mb-2"><label class="small">Crec. admin Inversiones</label><div class="ge-pct-wrap"><input class="form-control form-control-sm ge-yellow" name="growth_admin_i" value="{{ drivers_pct.growth_admin_i }}"><span class="ge-pct-suf">%</span></div></div>
+      <div class="col-md-6 mb-2"><label class="small">Crec. servicios</label><div class="ge-pct-wrap"><input class="form-control form-control-sm ge-yellow" name="growth_admin_s" value="{{ drivers_pct.growth_admin_s }}"><span class="ge-pct-suf">%</span></div></div>
+      <div class="col-md-6 mb-2"><label class="small">Tasa activa F</label><div class="ge-pct-wrap"><input class="form-control form-control-sm ge-yellow" name="rate_activa_f" value="{{ drivers_pct.rate_activa_f }}"><span class="ge-pct-suf">%</span></div></div>
+      <div class="col-md-6 mb-2"><label class="small">Tasa activa L</label><div class="ge-pct-wrap"><input class="form-control form-control-sm ge-yellow" name="rate_activa_l" value="{{ drivers_pct.rate_activa_l }}"><span class="ge-pct-suf">%</span></div></div>
+      <div class="col-md-6 mb-2"><label class="small">Pasiva inv. F</label><div class="ge-pct-wrap"><input class="form-control form-control-sm ge-yellow" name="rate_pasiva_inv_f" value="{{ drivers_pct.rate_pasiva_inv_f }}"><span class="ge-pct-suf">%</span></div></div>
+      <div class="col-md-6 mb-2"><label class="small">Pasiva inv. L</label><div class="ge-pct-wrap"><input class="form-control form-control-sm ge-yellow" name="rate_pasiva_inv_l" value="{{ drivers_pct.rate_pasiva_inv_l }}"><span class="ge-pct-suf">%</span></div></div>
+      <div class="col-md-6 mb-2"><label class="small">Pasiva bancos F</label><div class="ge-pct-wrap"><input class="form-control form-control-sm ge-yellow" name="rate_pasiva_bancos_f" value="{{ drivers_pct.rate_pasiva_bancos_f }}"><span class="ge-pct-suf">%</span></div></div>
+      <div class="col-md-6 mb-2"><label class="small">Pasiva bancos L</label><div class="ge-pct-wrap"><input class="form-control form-control-sm ge-yellow" name="rate_pasiva_bancos_l" value="{{ drivers_pct.rate_pasiva_bancos_l }}"><span class="ge-pct-suf">%</span></div></div>
+    </div>
+    <button type="submit" name="action" value="run" class="btn btn-sm btn-primary mt-2 me-2">Recalcular 2027</button>
+    <button type="submit" name="action" value="add_scenario" class="btn btn-sm btn-outline-secondary mt-2">+ Guardar escenario</button>
+  </div>
+</form>

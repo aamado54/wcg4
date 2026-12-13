@@ -1,0 +1,15 @@
+{% extends "gerencia/sensibilidad/base.html" %}
+{% block sens_page_title %}Parámetros{% endblock %}
+{% block sens_body %}
+{% include "gerencia/sensibilidad/_param_form.html" %}
+<div class="ge-panel">
+  <div class="ge-panel-h">Resumen activo</div>
+  <div class="ge-panel-b">
+    <table class="table table-sm ge-table"><tbody>
+      {% for r in board.driver_rows %}
+      <tr><td>{{ r.label }}</td><td class="text-end">{{ r.value }}</td></tr>
+      {% endfor %}
+    </tbody></table>
+  </div>
+</div>
+{% endblock %}

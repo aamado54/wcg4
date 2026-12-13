@@ -1,0 +1,16 @@
+{% extends "gerencia/sensibilidad/base.html" %}
+{% block sens_page_title %}Referencia{% endblock %}
+{% block sens_body %}
+<p class="ge-sens-intro">Semilla exportada de <em>wc-calculos.xlsx</em> (filas de resultados y parámetros por defecto). Solo lectura.</p>
+<div class="ge-panel mb-3">
+  <div class="ge-panel-h">Parámetros por defecto (decimal)</div>
+  <div class="ge-panel-b table-responsive">
+    <table class="table table-sm ge-table"><tbody>
+      {% for key, val in reference.params_default.items %}
+      <tr><td><code>{{ key }}</code></td><td class="text-end">{{ val }}</td></tr>
+      {% endfor %}
+    </tbody></table>
+  </div>
+</div>
+<p class="small text-muted">Historial completo en <code>gerencia/seed/wc_calculos_baseline.json</code>.</p>
+{% endblock %}

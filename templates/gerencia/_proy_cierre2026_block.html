@@ -1,0 +1,73 @@
+{# Bloque narrativa + chart cierre 2026 — mismo contenido que proyección legacy #}
+{% with board=cierre_board %}
+{% if board and board.status == "ok" %}
+<details class="ge-fold">
+  <summary>Narrativa · enero–octubre y cierre 2026</summary>
+  <div class="ge-fold-b">
+    <div class="ge-story-act" id="act-1">
+      <h3>{{ board.story_acts.0.act }}. {{ board.story_acts.0.title }}</h3>
+      <p>{{ board.story_acts.0.body }}</p>
+    </div>
+    <div class="ge-story-act" id="act-2">
+      <h3>{{ board.story_acts.1.act }}. {{ board.story_acts.1.title }}</h3>
+      <p>{{ board.story_acts.1.body }}</p>
+    </div>
+  </div>
+</details>
+<details class="ge-fold ge-cierre-hero" open>
+  <summary>Cierre estimado 2026</summary>
+  <div class="ge-fold-b">
+    <div class="row g-3 mb-3">
+      {% for m in board.cierre_2026.metrics %}
+      <div class="col-md-4">
+        <div class="metric-lab">{{ m.label }}</div>
+        <div class="metric-val">{{ m.value }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    {% if board.funding_oct %}
+    <div class="ge-proy-takeaway mb-2">
+      <strong>Película a lo grande · {{ board.funding_oct.period }}</strong> —
+      Cartera {{ board.funding_oct.cartera }} · Captación {{ board.funding_oct.captacion }}
+      (inversionistas {{ board.funding_oct.inversionistas }} · bancos {{ board.funding_oct.bancos }}).
+      Overhead admin. mes {{ board.funding_oct.overhead_mes }}.
+      <span class="text-muted d-block mt-1">{{ board.funding_oct.note }}</span>
+    </div>
+    {% endif %}
+    <p class="small text-muted mb-1">Evolución 2026 (estilo Intermediación). Resalto en <strong>octubre</strong> si hay dato; ▲ nov–dic estimado.</p>
+    <div class="ge-chart-box"><canvas id="chartCierre2026"></canvas></div>
+  </div>
+</details>
+{{ board.cierre_2026.chart|json_script:"proy-chart-cierre2026" }}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  if (!window.Chart) return;
+  const el = document.getElementById('proy-chart-cierre2026');
+  const canvas = document.getElementById('chartCierre2026');
+  if (!el || !canvas) return;
+  const spec = JSON.parse(el.textContent);
+  const estimated = spec.estimated || [];
+  const hiMonth = "{{ board.cierre_2026.highlight_period|default:''|slice:"-2:" }}";
+  spec.labels = spec.labels.map(function (lb) {
+    const m = lb.length >= 7 ? lb.slice(5, 7) : lb;
+    return m === hiMonth && hiMonth ? m + ' ★' : m;
+  });
+  delete spec.estimated;
+  spec.datasets.forEach(function (ds) {
+    ds.pointStyle = estimated.map(function (e) { return e ? 'triangle' : 'circle'; });
+    ds.pointRadius = estimated.map(function (e, i) {
+      const lab = spec.labels[i] || '';
+      if (lab.indexOf('★') >= 0) return 8;
+      return e ? 6 : 3;
+    });
+    ds.pointBackgroundColor = estimated.map(function (e, i) {
+      const lab = spec.labels[i] || '';
+      if (lab.indexOf('★') >= 0) return '#c44a2d';
+      return e ? '#c9a227' : ds.borderColor;
+    });
+  });
+  new Chart(canvas, { type: 'line', data: spec, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { y: { ticks: { callback: function (v) { return v.toLocaleString('es-GT'); } } } } } });
+});
+</script>
+{% endif %}
+{% endwith %}

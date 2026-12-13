@@ -1,0 +1,31 @@
+{% for sec in board.results_sections %}
+<div class="ge-panel mb-3">
+  <div class="ge-panel-h">{{ sec.title }}</div>
+  <div class="ge-panel-b table-responsive">
+    <table class="table table-sm ge-table align-middle">
+      <thead>
+        <tr>
+          <th>Concepto</th>
+          <th class="text-end">2023</th>
+          <th class="text-end">2024</th>
+          <th class="text-end">2025</th>
+          <th class="text-end">2026</th>
+          <th class="text-end">2027 sim.</th>
+          <th class="text-end">Δ vs 2026</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in sec.rows %}
+        <tr>
+          <td>{{ row.label }}</td>
+          {% for cell in row.cells %}
+          <td class="text-end {% if cell.is_proj %}cell-proj{% endif %}">{{ cell.display }}</td>
+          {% endfor %}
+          <td class="text-end text-muted">{{ row.delta_display }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endfor %}
