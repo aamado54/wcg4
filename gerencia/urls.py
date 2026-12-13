@@ -28,12 +28,13 @@ urlpatterns = [
     path("sensibilidad/", views_sensibilidad.sensibilidad_home, name="sensibilidad"),
     path("sensibilidad/parametros/", views_sensibilidad.sensibilidad_parametros, name="sensibilidad_parametros"),
     path("sensibilidad/resultados/", views_sensibilidad.sensibilidad_resultados, name="sensibilidad_resultados"),
+    path("sensibilidad/compara/", views_sensibilidad.sensibilidad_compara, name="sensibilidad_compara"),
     path("sensibilidad/grafico/", views_sensibilidad.sensibilidad_grafico, name="sensibilidad_grafico"),
     path("sensibilidad/escenarios/", views_sensibilidad.sensibilidad_escenarios, name="sensibilidad_escenarios"),
     path("sensibilidad/referencia/", views_sensibilidad.sensibilidad_referencia, name="sensibilidad_referencia"),
     path(
         "whatif/proyeccion-2027/",
-        views_sensibilidad.sensibilidad_home,
+        views_sensibilidad.sensibilidad_parametros,
         name="whatif_proyeccion2027",
     ),
     path(

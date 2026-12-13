@@ -218,7 +218,7 @@ class GerenciaViewTests(TestCase):
         resp = self.client.get(reverse("gerencia:whatif_proyeccion2027"))
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, "Proyecciones 2027")
-        self.assertContains(resp, "Utilidad consolidada")
+        self.assertContains(resp, "Crecimiento")
 
     def test_whatif_proyeccion2027_legacy(self):
         resp = self.client.get(reverse("gerencia:whatif_proyeccion2027_legacy"))

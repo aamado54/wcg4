@@ -12,6 +12,10 @@
   {% csrf_token %}
   <div class="ge-sens-meta-row">
     <div>
+      <label class="small fw-semibold">Código</label>
+      <input class="form-control form-control-sm text-uppercase" name="live_code" value="{{ live_code }}" maxlength="7" placeholder="BASE" title="Máx. 7 caracteres (columnas de comparación)">
+    </div>
+    <div>
       <label class="small fw-semibold">Nombre del escenario</label>
       <input class="form-control form-control-sm" name="live_title" value="{{ live_title }}">
     </div>

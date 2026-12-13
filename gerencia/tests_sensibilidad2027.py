@@ -1,11 +1,34 @@
 from django.test import Client, SimpleTestCase, TestCase
 from django.urls import reverse
 
-from gerencia.calc.sensibilidad2027 import DEFAULT_DRIVERS, project_2027
+from gerencia.calc.sensibilidad2027 import (
+    DEFAULT_DRIVERS,
+    build_scenario_comparison,
+    project_2027,
+)
 from gerencia.calc.sensibilidad2027.baseline import hist_value, load_baseline
 
 
 class Sensibilidad2027EngineTests(SimpleTestCase):
+    def test_scenario_comparison_matrix(self):
+        cols = [
+            {
+                "code": "A",
+                "title": "Uno",
+                "description": "",
+                "drivers": DEFAULT_DRIVERS,
+            },
+            {
+                "code": "B",
+                "title": "Dos",
+                "description": "nota",
+                "drivers": {**DEFAULT_DRIVERS, "rate_activa_f": 0.2},
+            },
+        ]
+        m = build_scenario_comparison(cols, fx_usd_gtq=7.64)
+        self.assertEqual(len(m["columns"]), 2)
+        self.assertEqual(len(m["sections"][0]["rows"][0]["scenario_cells"]), 2)
+
     def test_rate_activa_raises_productos(self):
         base = project_2027(DEFAULT_DRIVERS)
         hi = dict(DEFAULT_DRIVERS)
@@ -48,10 +71,16 @@ class Sensibilidad2027ViewTests(TestCase):
         self.client = Client()
         self.client.login(username="caa", password="x")
 
-    def test_sensibilidad_home(self):
+    def test_sensibilidad_home_redirects_parametros(self):
         resp = self.client.get(reverse("gerencia:sensibilidad"))
+        self.assertEqual(resp.status_code, 302)
+        self.assertIn("parametros", resp["Location"])
+
+    def test_sensibilidad_compara_page(self):
+        resp = self.client.get(reverse("gerencia:sensibilidad_compara"))
         self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "Proyecciones 2027")
+        self.assertContains(resp, "Compara escenarios")
+        self.assertContains(resp, "Escenarios a comparar")
 
     def test_legacy_proyeccion_still_available(self):
         resp = self.client.get(reverse("gerencia:whatif_proyeccion2027_legacy"))
@@ -59,7 +88,7 @@ class Sensibilidad2027ViewTests(TestCase):
         self.assertContains(resp, "Narrativa")
         self.assertNotContains(resp, "Hacia 2027")
 
-    def test_old_url_points_to_sensibilidad(self):
+    def test_old_url_points_to_parametros(self):
         resp = self.client.get(reverse("gerencia:whatif_proyeccion2027"))
         self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "Proyecciones 2027")
+        self.assertContains(resp, "Parámetros")

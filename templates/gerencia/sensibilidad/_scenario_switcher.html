@@ -5,7 +5,7 @@
     <form method="post" class="d-inline">{% csrf_token %}
       <input type="hidden" name="action" value="use_base">
       <button type="submit" class="btn btn-sm w-100 {% if live_title == 'Escenario base' %}btn-primary{% else %}btn-outline-primary{% endif %}">
-        Escenario base
+        BASE · Escenario base
       </button>
     </form>
     {% for sc in compare_scenarios %}
@@ -13,7 +13,7 @@
       <input type="hidden" name="action" value="use_scenario">
       <input type="hidden" name="scenario_index" value="{{ forloop.counter0 }}">
       <button type="submit" class="btn btn-sm w-100 {% if live_title == sc.title %}btn-primary{% else %}btn-outline-secondary{% endif %}">
-        {{ sc.title }}
+        {{ sc.code|default:"?" }} · {{ sc.title }}
       </button>
     </form>
     {% empty %}

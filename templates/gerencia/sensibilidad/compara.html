@@ -1,0 +1,65 @@
+{% extends "gerencia/sensibilidad/base.html" %}
+{% block sens_page_title %}Compara escenarios{% endblock %}
+{% block sens_intro %}Aquí puedes comparar los valores proyectados a dic 2027 entre escenarios guardados y el que tienes en pantalla. Marca cuáles incluir y revisa la tabla (cierre 2026 + cada escenario).{% endblock %}
+{% block sens_body %}
+<div class="ge-sens-center-col mb-3">
+  <form method="post" class="ge-panel">
+    {% csrf_token %}
+    <div class="ge-panel-h">Escenarios a comparar</div>
+    <div class="ge-panel-b ge-sens-compare-pick">
+      <label>
+        <input type="checkbox" name="compare_live" {% if compare_pick_live %}checked{% endif %}>
+        <span><strong>{{ live_code }}</strong> · En pantalla — {{ live_title }}</span>
+      </label>
+      {% for sc in compare_scenarios %}
+      <label>
+        <input type="checkbox" name="compare_pick_{{ forloop.counter0 }}" {% if forloop.counter0 in compare_pick_indices %}checked{% endif %}>
+        <span><strong>{{ sc.code|default:"?" }}</strong> · {{ sc.title }}</span>
+      </label>
+      {% empty %}
+      <p class="small text-muted mb-0">Aún no hay escenarios guardados. Usa «Guardar escenario» en Parámetros.</p>
+      {% endfor %}
+      <button type="submit" name="action" value="save_compare_selection" class="btn btn-sm btn-primary mt-2">Actualizar tabla</button>
+    </div>
+  </form>
+</div>
+
+{% if compare_matrix and compare_matrix.columns %}
+{% for sec in compare_matrix.sections %}
+<div class="ge-panel mb-3">
+  <div class="ge-panel-h">{{ sec.title }}</div>
+  <div class="ge-panel-b table-responsive">
+    <table class="table table-sm ge-table align-middle">
+      <thead>
+        <tr>
+          <th>Concepto</th>
+          <th class="text-end">2026</th>
+          {% for col in compare_matrix.columns %}
+          <th class="text-end ge-sens-col-hdr">
+            {{ col.code }}
+            {% with pill_help=col.info %}{% include "gerencia/_proy_info_pill.html" %}{% endwith %}
+          </th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in sec.rows %}
+        <tr>
+          <td>{{ row.label }}</td>
+          <td class="text-end cell-yr cell-yr-focus">{{ row.y2026 }}</td>
+          {% for val in row.scenario_cells %}
+          <td class="text-end cell-yr cell-yr-focus cell-yr-proj">{{ val }}</td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endfor %}
+{% else %}
+<div class="ge-sens-center-col">
+  <p class="text-muted small">Selecciona al menos un escenario arriba.</p>
+</div>
+{% endif %}
+{% endblock %}

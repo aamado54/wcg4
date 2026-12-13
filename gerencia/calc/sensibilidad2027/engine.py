@@ -222,6 +222,57 @@ _SECTIONS = [
 ]
 
 
+def _projection_for_drivers(
+    drivers: dict[str, float], fx_usd_gtq: float | None
+) -> dict[str, dict[str, float]]:
+    return project_2027(drivers, fx_usd_gtq=fx_usd_gtq)["by_bu"]
+
+
+def build_scenario_comparison(
+    scenario_columns: list[dict[str, Any]],
+    *,
+    fx_usd_gtq: float | None = None,
+) -> dict[str, Any]:
+    """Tabla multi-escenario: col. 2026 + una por escenario (dic 2027)."""
+    hist = load_baseline()["history"]
+    columns = []
+    for sc in scenario_columns:
+        drivers = sc.get("drivers") or DEFAULT_DRIVERS
+        by_bu = _projection_for_drivers(drivers, fx_usd_gtq)
+        columns.append(
+            {
+                "id": sc.get("id"),
+                "code": sc.get("code") or "?",
+                "title": sc.get("title") or "",
+                "description": sc.get("description") or "",
+                "info": sc.get("info")
+                or f"{sc.get('title') or ''}"
+                + (
+                    f"\n\n{sc.get('description')}"
+                    if sc.get("description")
+                    else ""
+                ),
+                "by_bu": by_bu,
+            }
+        )
+    sections = []
+    for code, title, keys in _SECTIONS:
+        rows = []
+        for key in keys:
+            row = {
+                "key": key,
+                "label": _LABELS.get(key, key),
+                "y2026": _fmt_thousands_usd(hist_value(hist, code, key, 2026)),
+                "scenario_cells": [
+                    _fmt_thousands_usd(col["by_bu"].get(code, {}).get(key))
+                    for col in columns
+                ],
+            }
+            rows.append(row)
+        sections.append({"code": code, "title": title, "rows": rows})
+    return {"columns": columns, "sections": sections}
+
+
 def build_results_table(projection: dict[str, Any]) -> list[dict[str, Any]]:
     hist = load_baseline()["history"]
     by_bu = projection["by_bu"]
